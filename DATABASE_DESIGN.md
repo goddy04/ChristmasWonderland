@@ -3,7 +3,7 @@
 **Project:** Christmas Wonderland  
 **Database Engine:** PostgreSQL 15+ (Managed Neon PostgreSQL recommended for production; local or Neon dev branch for development)  
 **ORM & Migration Tool:** Prisma ORM  
-**Document Status:** Phase 0 Technical Specification (Draft – Awaiting Approval)
+**Document Status:** Phase 0 Technical Specification (`Completed – Approved` on 2026-12-17)
 
 ---
 

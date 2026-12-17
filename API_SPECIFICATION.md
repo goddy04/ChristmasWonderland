@@ -2,7 +2,7 @@
 
 **Project:** Christmas Wonderland  
 **Protocol:** HTTP/JSON REST API via Next.js App Router Route Handlers (`/api/*`)  
-**Document Status:** Phase 0 Technical Specification (Draft – Awaiting Approval)
+**Document Status:** Phase 0 Technical Specification (`Completed – Approved` on 2026-12-17)
 
 ---
 
