@@ -2,8 +2,8 @@
 
 **Phase:** Phase 2 – Database and Backend Foundation  
 **Phase Status:** In Progress  
-**Active Feature:** `F2.2` – Idempotent Database Seed (`feature/database-seed`)  
-**Completion Status:** In Progress (`F2.1` Completed – Approved; `F2.2` Implemented – Awaiting Owner Testing)
+**Active Feature:** `F2.3` – Core Game State Machine & Public Game Status Service/API (`feature/game-state-engine`)  
+**Completion Status:** In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` In Progress)
 
 ---
 
@@ -17,8 +17,8 @@ Implement the complete normalized PostgreSQL relational schema with database-enf
 
 Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`, and `MASTER_IMPLEMENTATION_PLAN.md`:
 - **F2.1 (`feature/database-schema-migrations`):** Complete 7-table Prisma schema (`games`, `participants`, `assignments`, `contributions`, `ornament_designs`, `administrators`, `admin_sessions`), `game_status` enum, SQL migrations with defense-in-depth PostgreSQL CHECK constraints, composite cross-game FKs, and partial unique indexes, verified via real PostgreSQL CRUD, constraint, cascade, and rollback integration tests. *(Completed – Approved)*
-- **F2.2 (`feature/database-seed`):** Idempotent seed script upserting 8 luxury ornament designs, ensuring initial `SETUP` game, and securely provisioning the administrator account from env vars. *(Implemented – Awaiting Owner Testing)*
-- **F2.3 (`feature/game-state-engine`):** Game state transition validator, server-UTC derived `effectiveStatus`, transactional row-lock helpers, and live `GET /api/game/status`. *(Pending F2.2 approval)*
+- **F2.2 (`feature/database-seed`):** Idempotent seed script upserting 8 luxury ornament designs, ensuring initial `SETUP` game, and securely provisioning the administrator account from env vars. *(Completed – Approved)*
+- **F2.3 (`feature/game-state-engine`):** Game state transition validator, server-UTC derived `effectiveStatus`, transactional row-lock helpers, and live `GET /api/game/status`. *(In Progress)*
 
 ---
 
@@ -39,7 +39,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`
   - `uq_contributions_game_slot`: Partial unique index `ON contributions (game_id, tree_slot_index) WHERE tree_slot_index IS NOT NULL` preventing duplicate 3D branch slots.
 - **Migration Verification:** Applied reproducibly via `prisma migrate deploy` to both `christmas_wonderland_dev` and `christmas_wonderland_test`.
 
-### F2.2 (Implemented – Awaiting Approval)
+### F2.2 (Approved)
 - **Luxury Ornament Catalogue (`src/lib/ornaments/catalog.ts`):** Canonical typed definitions for all 8 luxury ornaments (`crimson-gold-bauble`, `emerald-velvet-sphere`, `golden-filigree-orb`, `frost-crystal-teardrop`, `silver-snowflake-medallion`, `champagne-pearl-bauble`, `ruby-starlight-finial`, `midnight-sapphire-globe`) with PBR `materialConfig` metadata for Phase 5 & Phase 6.
 - **Argon2id Password Security (`src/lib/security/password.ts`, `scripts/hash-admin-password.ts`):** Uses `@node-rs/argon2` (Argon2id, `m=65536`, `t=3`, `p=1`, `outputLen=32`) with `serverExternalPackages: ["@node-rs/argon2"]` in `next.config.ts`, minimum 12-character admin password validation, dummy timing equalization helper, and interactive/piped CLI (`npm run admin:hash-password`).
 - **Idempotent Seed Runner (`src/lib/db/seed-runner.ts`, `prisma/seed.ts`):** Upserts all 8 ornament designs without duplicating rows, ensures one active `SETUP` game while preserving any existing active game untouched, and upserts an administrator **strictly from `ADMIN_PASSWORD_HASH`** (zero hardcoded credentials).
@@ -173,10 +173,10 @@ npm run build
 - [x] Administrator bootstrap reads strictly from `ADMIN_PASSWORD_HASH` (Argon2id PHC format), never hardcoding credentials; `npm run admin:hash-password` CLI provided.
 - [x] Running `npm run db:seed` twice against live `christmas_wonderland_dev` is 100% idempotent.
 - [x] All 57/57 Vitest tests (including live PostgreSQL seed + schema + health + Phase 1 regressions), `typecheck`, `lint`, `format:check`, and `next build` pass.
-- [ ] Project Owner verifies `F2.2` and grants explicit approval.
+- [x] Project Owner verifies `F2.2` and grants explicit approval. (Approved on 2026-12-17)
 
 ---
 
 ## 16. Completion Status
 
-**In Progress (`F2.1` Completed – Approved; `F2.2` Implemented – Awaiting Owner Testing)**
+**In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` In Progress)**
