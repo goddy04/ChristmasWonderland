@@ -29,7 +29,7 @@ Every feature follows the mandatory lifecycle defined in `PROCEDURE.md` and the 
 | Phase | Name | Primary Deliverable | Depends On | Phase Status |
 |---|---|---|---|---|
 | **Phase 0** | Requirements Consolidation & Technical Specification | Complete architecture, DB, API, test, deployment & roadmap specs | None | Completed – Approved |
-| **Phase 1** | Project Foundation | Next.js + TS + Tailwind + ESLint + Prisma + PostgreSQL health + festive shell | Phase 0 | In Progress |
+| **Phase 1** | Project Foundation | Next.js + TS + Tailwind + ESLint + Prisma + PostgreSQL health + festive shell | Phase 0 | Implemented – Awaiting Approval |
 | **Phase 2** | Database & Backend Foundation | Full Prisma schema, SQL constraints/migrations, seed, services, error & game-state engine | Phase 1 | Pending |
 | **Phase 3** | Administrator Authentication & Configuration | Argon2id login/logout, HttpOnly sessions, participant count & reveal time config, progress view | Phase 2 | Pending |
 | **Phase 4** | Participant Registration & Secret Santa Engine | Unique registration, dynamic limit, auto-close, atomic derangement, private retrieval, concurrency | Phase 3 | Pending |

@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { FestiveCard } from "@/components/shared/FestiveCard";
+import { FestiveShell } from "@/components/shared/FestiveShell";
 
 export default function NotFoundPage() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col items-center justify-center px-4 py-16 text-center sm:px-8">
-      <div className="wonderland-glass w-full rounded-2xl p-8 sm:p-10">
+    <FestiveShell maxWidthClass="max-w-2xl" centered>
+      <FestiveCard className="text-center sm:p-10">
         <p className="text-xs font-semibold tracking-[0.28em] text-gold-shimmer uppercase">
           404 · Snowy Path Not Found
         </p>
@@ -22,7 +24,7 @@ export default function NotFoundPage() {
             Return to Christmas Wonderland
           </Link>
         </div>
-      </div>
-    </main>
+      </FestiveCard>
+    </FestiveShell>
   );
 }
