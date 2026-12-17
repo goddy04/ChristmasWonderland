@@ -16,15 +16,21 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
+    "db:seed": "prisma db seed",
+    "admin:hash-password": "tsx scripts/hash-admin-password.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:unit": "vitest run tests/unit tests/components",
     "test:integration": "vitest run tests/integration"
   },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "dependencies": {
     "@fontsource/inter": "^5.2.5",
     "@fontsource/lora": "^5.2.5",
     "@fontsource/playfair-display": "^5.2.5",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
     "next": "^15.3.2",
     "react": "^19.1.0",
@@ -48,6 +54,7 @@
     "prettier": "^3.5.3",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.1.7",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.3",
     "vitest": "^3.1.4"
   }
