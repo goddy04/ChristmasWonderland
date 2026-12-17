@@ -1,6 +1,13 @@
+import { systemClock } from "@/lib/clock/clock";
+import { getPublicRuntimeSummary } from "@/lib/config/env";
 import { CHRISTMAS_THEME_COLORS, CHRISTMAS_TYPOGRAPHY } from "@/styles/theme";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
+  const runtime = getPublicRuntimeSummary();
+  const serverUtcTime = systemClock.nowIso();
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col justify-center px-4 py-12 sm:px-8 sm:py-16">
       <header className="mb-10 text-center">
@@ -11,17 +18,65 @@ export default function HomePage() {
           ✦
         </div>
         <p className="mb-2 text-xs font-semibold tracking-[0.28em] text-gold-shimmer uppercase">
-          Phase 1 Foundation · Feature F1.1
+          Phase 1 Foundation · Feature F1.2
         </p>
         <h1 className="font-christmas-display text-4xl font-bold tracking-tight text-champagne-ivory sm:text-5xl md:text-6xl">
           Christmas Wonderland
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-ivory sm:text-lg">
           Application foundation verified with Next.js App Router, strict TypeScript, Tailwind CSS
-          luxury Christmas design tokens, locally hosted typography, and reduced-motion
-          accessibility support.
+          luxury Christmas design tokens, Zod environment validation, structured error handling,
+          secret-redacting logging, and server UTC clock services.
         </p>
       </header>
+
+      <section
+        aria-labelledby="runtime-foundation-heading"
+        className="wonderland-glass mb-8 rounded-2xl p-6 sm:p-8"
+      >
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-warm-gold/20 pb-4">
+          <h2
+            id="runtime-foundation-heading"
+            className="font-christmas-display text-2xl font-semibold text-gold-shimmer"
+          >
+            Server Infrastructure Foundation
+          </h2>
+          <span className="rounded-full border border-warm-gold/40 bg-emerald-velvet px-3 py-1 text-xs font-medium tracking-wide text-champagne-ivory">
+            Config Validated
+          </span>
+        </div>
+
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-warm-gold/20 bg-midnight-pine/70 p-4">
+            <dt className="text-xs tracking-wider text-muted-ivory uppercase">
+              Environment Schema
+            </dt>
+            <dd className="mt-1 font-medium text-champagne-ivory">
+              {runtime.configValid ? "Zod Verified" : "Invalid"}
+            </dd>
+          </div>
+          <div className="rounded-xl border border-warm-gold/20 bg-midnight-pine/70 p-4">
+            <dt className="text-xs tracking-wider text-muted-ivory uppercase">Server UTC Clock</dt>
+            <dd className="mt-1 font-mono text-xs text-gold-shimmer">{serverUtcTime}</dd>
+          </div>
+          <div className="rounded-xl border border-warm-gold/20 bg-midnight-pine/70 p-4">
+            <dt className="text-xs tracking-wider text-muted-ivory uppercase">
+              Logging &amp; Redaction
+            </dt>
+            <dd className="mt-1 font-medium text-champagne-ivory">
+              Active ({runtime.logLevel.toUpperCase()})
+            </dd>
+          </div>
+          <div className="rounded-xl border border-warm-gold/20 bg-midnight-pine/70 p-4">
+            <dt className="text-xs tracking-wider text-muted-ivory uppercase">
+              Database Connection
+            </dt>
+            <dd className="mt-1 font-medium text-muted-ivory">
+              {runtime.databaseConfigured ? "Configured (Ready for F1.3)" : "Pending F1.3 Setup"}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <section
         aria-labelledby="palette-heading"
@@ -118,8 +173,8 @@ export default function HomePage() {
             synchronized Christmas reveal directly onto this verified foundation.
           </p>
           <p className="mt-5 border-t border-letter-ink/15 pt-3 text-xs font-medium text-letter-ink/75">
-            Next scheduled feature after approval: F1.2 — Environment Configuration, Structured
-            Error Handling &amp; Logging.
+            Next scheduled feature after approval: F1.3 — Prisma + PostgreSQL Connectivity &amp;
+            Health Endpoint.
           </p>
         </article>
       </section>
