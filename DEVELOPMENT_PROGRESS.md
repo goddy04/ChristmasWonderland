@@ -3,21 +3,19 @@
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
 **Current Phase:** Phase 1 – Project Foundation  
-**Current Feature:** F1.2 – Environment Configuration, Structured Error Handling & Logging  
-**Active Git Branch:** `feature/env-errors-logging`  
+**Current Feature:** F1.3 – Prisma + PostgreSQL Connectivity & Health Endpoint  
+**Active Git Branch:** `main` (F1.2 approved & merged; next branch `feature/database-connection-health`)  
 **Last Updated:** 2026-12-17
 
 ---
 
 ## 1. Current Status Summary
 
-- **Completed & Approved Features:** `F0.1` (Phase 0 – Technical Specification), `F1.1` (Next.js + TypeScript + Tailwind + Linting Bootstrap).
-- **Feature Currently Awaiting Owner Testing & Approval:** `F1.2` (Environment Configuration, Structured Error Handling & Logging).
-- **Pending GitHub Actions (Blocked on Explicit Owner Approval):**
-  - Push `feature/env-errors-logging` to GitHub (`origin`) after `F1.2` approval.
-  - Merge `feature/env-errors-logging` into `main` only after explicit owner permission.
+- **Completed & Approved Features:** `F0.1` (Phase 0 – Technical Specification), `F1.1` (Next.js + TypeScript + Tailwind + Linting Bootstrap), `F1.2` (Environment Configuration, Structured Error Handling & Logging).
+- **Feature Currently In Progress:** `F1.3` (Prisma + PostgreSQL Connectivity & Health Endpoint).
+- **Pending User Approvals:** None at `F1.2` (approved on 2026-12-17).
 - **Blockers / Upcoming Prerequisites:**
-  - Ahead of Phase 1 (`F1.3` Database Connection), a PostgreSQL connection (`DATABASE_URL` and `TEST_DATABASE_URL`, via local PostgreSQL or Neon PostgreSQL) will be required since `psql` and `docker` are not currently on `PATH`.
+  - `F1.3` requires a live PostgreSQL database connection (`DATABASE_URL` and `TEST_DATABASE_URL`) in local `.env` (gitignored).
 
 ---
 
@@ -50,8 +48,8 @@
 | Baseline | — | Preserve Initial Spec Docs (`MASTER_BUILD_PROMPT.md`, `PROCEDURE.md`) | Completed | N/A | Approved | `main` | `17cd941` | Pushed to `origin/main` |
 | Phase 0 | F0.1 | Repository Inspection & Complete Technical Specification | Completed – Approved | Pass (10/10 spec audit checks) | Approved (2026-12-17) | `feature/phase-0-technical-specification` | `0cc0044` | Pushed & merged into `main` |
 | Phase 1 | F1.1 | Next.js + TypeScript + Tailwind + Linting Bootstrap | Completed – Approved | Pass (8/8 checks; 5/5 Vitest tests; build green) | Approved (2026-12-17) | `feature/project-bootstrap` | `86dd69d` | Pushed & merged into `main` |
-| Phase 1 | F1.2 | Environment Config, Structured Error Handling & Logging | Implemented – Awaiting Owner Testing | Pass (9/9 F1.2 checks; 29/29 Vitest tests; build green) | Pending | `feature/env-errors-logging` | Recorded on branch (see report) | Local only (awaiting owner approval) |
-| Phase 1 | F1.3 | Prisma + PostgreSQL Connectivity & Health Endpoint | Pending | Not run | Pending | `feature/database-connection-health` | — | — |
+| Phase 1 | F1.2 | Environment Config, Structured Error Handling & Logging | Completed – Approved | Pass (9/9 F1.2 checks; 29/29 Vitest tests; build green) | Approved (2026-12-17) | `feature/env-errors-logging` | `93cdc94` | Pushed & merged into `main` |
+| Phase 1 | F1.3 | Prisma + PostgreSQL Connectivity & Health Endpoint | In Progress | Not run | Pending | `feature/database-connection-health` | — | Local only |
 | Phase 1 | F1.4 | Core Festive Layouts & Shared UI Foundation | Pending | Not run | Pending | `feature/festive-layout-foundation` | — | — |
 
 *(Subsequent phase features F2.1–F14.1 are tracked in full in `MASTER_IMPLEMENTATION_PLAN.md` and will be promoted into this live execution table as each phase is approved and opened.)*
@@ -68,3 +66,4 @@
 | 2026-12-17 | Phase 1 / F1.1 | Implemented & tested | Bootstrapped Next.js 15.5 + React 19 + strict TypeScript + Tailwind CSS v4 + luxury Christmas theme tokens + local Fontsource fonts + ESLint + Prettier + Vitest on `feature/project-bootstrap`. All 8 automated/manual/regression checks passed. Awaiting Owner testing & approval. |
 | 2026-12-17 | Phase 1 / F1.1 | Approved & merged | Project Owner explicitly approved Feature `F1.1`, GitHub push, merge into `main`, and start of Feature `F1.2`. |
 | 2026-12-17 | Phase 1 / F1.2 | Implemented & tested | Added `.env.example`, Zod environment validator (`env.ts`), `AppError` hierarchy, standardized `apiSuccess`/`apiError` response helpers, secret-redacting structured JSON logger, injectable UTC `Clock`, and luxury branded 404/error boundaries on `feature/env-errors-logging`. All 29/29 Vitest tests, static checks, build, and live probes passed. Awaiting Owner testing & approval. |
+| 2026-12-17 | Phase 1 / F1.2 | Approved & merged | Project Owner explicitly approved Feature `F1.2`, GitHub push, merge into `main`, and start of Feature `F1.3`. |
