@@ -2,19 +2,22 @@
 
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
-**Current Phase:** Phase 1 – Project Foundation (Phase Completion Gate)  
-**Current Feature:** All Phase 1 features (`F1.1`–`F1.4`) approved — awaiting explicit Phase 1 approval  
-**Active Git Branch:** `main` (All Phase 1 branches merged & pushed)  
+**Current Phase:** Phase 2 – Database and Backend Foundation  
+**Current Feature:** F2.1 – Complete Prisma Schema, SQL Constraints & Migrations  
+**Active Git Branch:** `feature/database-schema-migrations`  
 **Last Updated:** 2026-12-17
 
 ---
 
 ## 1. Current Status Summary
 
-- **Completed & Approved Features:** `F0.1` (Phase 0), `F1.1` (Bootstrap), `F1.2` (Env/Errors/Logging), `F1.3` (Prisma + PostgreSQL + `/api/health`), `F1.4` (Festive Layouts & Shared UI Foundation).
-- **Pending User Approval:** **Phase 1 Completion Approval** (per `PROCEDURE.md` Section 6, explicit phase-level approval is required before starting Phase 2 `F2.1`).
+- **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`).
+- **Feature Currently Awaiting Owner Testing & Approval:** `F2.1` (Complete Prisma Schema, SQL Constraints & Migrations).
+- **Pending GitHub Actions (Blocked on Explicit Owner Approval):**
+  - Push `feature/database-schema-migrations` to GitHub (`origin`) after `F2.1` approval.
+  - Merge `feature/database-schema-migrations` into `main` only after explicit owner permission.
 - **Blockers / Local Environment Notes:**
-  - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433` via gitignored `.pgdata/` and `.env`.
+  - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433` with migration `20261217173000_init_christmas_wonderland_schema` applied.
 
 ---
 
@@ -23,8 +26,8 @@
 | Phase | Phase Name | Status | Developer Verification | Owner Approval | Phase Doc | Test Cases Doc |
 |---|---|---|---|---|---|---|
 | Phase 0 | Requirements Consolidation & Technical Specification | Completed – Approved | Pass | Approved (2026-12-17) | [PHASE_00_SPECIFICATION.md](docs/phases/PHASE_00_SPECIFICATION.md) | [PHASE_00_TEST_CASES.md](docs/test-cases/PHASE_00_TEST_CASES.md) |
-| Phase 1 | Project Foundation | Implemented – Awaiting Approval | Pass (41/41 Vitest; live PostgreSQL 17.12; build green) | Pending Phase Approval | [PHASE_01_FOUNDATION.md](docs/phases/PHASE_01_FOUNDATION.md) | [PHASE_01_TEST_CASES.md](docs/test-cases/PHASE_01_TEST_CASES.md) |
-| Phase 2 | Database & Backend Foundation | Pending | Not run | Pending | TBD | TBD |
+| Phase 1 | Project Foundation | Completed – Approved | Pass (41/41 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-17) | [PHASE_01_FOUNDATION.md](docs/phases/PHASE_01_FOUNDATION.md) | [PHASE_01_TEST_CASES.md](docs/test-cases/PHASE_01_TEST_CASES.md) |
+| Phase 2 | Database & Backend Foundation | In Progress | Pass (F2.1: 50/50 Vitest) | Pending | [PHASE_02_DATABASE_BACKEND.md](docs/phases/PHASE_02_DATABASE_BACKEND.md) | [PHASE_02_TEST_CASES.md](docs/test-cases/PHASE_02_TEST_CASES.md) |
 | Phase 3 | Administrator Authentication & Configuration | Pending | Not run | Pending | TBD | TBD |
 | Phase 4 | Participant Registration & Secret Santa Engine | Pending | Not run | Pending | TBD | TBD |
 | Phase 5 | Christmas Message & Ornament Workflows | Pending | Not run | Pending | TBD | TBD |
@@ -50,6 +53,9 @@
 | Phase 1 | F1.2 | Environment Config, Structured Error Handling & Logging | Completed – Approved | Pass (9/9 F1.2 checks; 29/29 Vitest tests; build green) | Approved (2026-12-17) | `feature/env-errors-logging` | `93cdc94` | Pushed & merged into `main` |
 | Phase 1 | F1.3 | Prisma + PostgreSQL Connectivity & Health Endpoint | Completed – Approved | Pass (7/7 F1.3 checks; 34/34 Vitest incl. live PostgreSQL 17.12; build green) | Approved (2026-12-17) | `feature/database-connection-health` | `e7060f3` | Pushed & merged into `main` |
 | Phase 1 | F1.4 | Core Festive Layouts & Shared UI Foundation | Completed – Approved | Pass (7/7 F1.4 checks; 41/41 Vitest incl. live PostgreSQL 17.12; build green) | Approved (2026-12-17) | `feature/festive-layout-foundation` | `67e5c5b` | Pushed & merged into `main` |
+| Phase 2 | F2.1 | Complete Prisma Schema, SQL Constraints & Migrations | Implemented – Awaiting Owner Testing | Pass (11/11 F2.1 checks; 50/50 Vitest incl. live PostgreSQL constraints & rollback) | Pending | `feature/database-schema-migrations` | Recorded on branch (see report) | Local only (awaiting owner approval) |
+| Phase 2 | F2.2 | Idempotent Database Seed (Ornament Catalogue, Initial Game & Admin Bootstrap) | Pending | Not run | Pending | `feature/database-seed` | — | — |
+| Phase 2 | F2.3 | Core Game State Machine & Public Game Status Service/API | Pending | Not run | Pending | `feature/game-state-engine` | — | — |
 
 *(Subsequent phase features F2.1–F14.1 are tracked in full in `MASTER_IMPLEMENTATION_PLAN.md` and will be promoted into this live execution table as each phase is approved and opened.)*
 
@@ -70,3 +76,5 @@
 | 2026-12-17 | Phase 1 / F1.3 | Approved & merged | Project Owner explicitly approved Feature `F1.3`, GitHub push, merge into `main`, and start of Feature `F1.4`. |
 | 2026-12-17 | Phase 1 / F1.4 | Implemented & tested | Created reusable `FestiveShell`, `FestiveCard`, `LoadingState`, `ErrorState`, `ConfirmationDialog`, `FoundationShowcase`, and dedicated `/admin/login` portal shell on `feature/festive-layout-foundation`. Passed all 41/41 Vitest tests, static checks, production build, and live probes across `/`, `/admin/login`, `/api/health`, and 404. Awaiting Owner testing & approval. |
 | 2026-12-17 | Phase 1 / F1.4 | Approved & merged | Project Owner explicitly approved Feature `F1.4`, GitHub push, and merge into `main`. Phase 1 integration verification passed (41/41 tests, live PostgreSQL 17.12, clean production build). Phase 1 Completion Report presented for explicit Phase 1 approval. |
+| 2026-12-17 | Phase 1 | Phase approved | Project Owner granted explicit Phase 1 Completion Approval; cleared to begin Phase 2 (`F2.1`). |
+| 2026-12-17 | Phase 2 / F2.1 | Implemented & tested | Authored complete 7-table Prisma schema (`games`, `participants`, `assignments`, `contributions`, `ornament_designs`, `administrators`, `admin_sessions`), generated SQL migration with all PostgreSQL CHECK constraints & partial unique indexes, deployed to both `christmas_wonderland_dev` and `christmas_wonderland_test`, and passed all 50/50 Vitest tests (including 9 live PostgreSQL constraint/cascade/rollback tests). Awaiting Owner testing & approval. |
