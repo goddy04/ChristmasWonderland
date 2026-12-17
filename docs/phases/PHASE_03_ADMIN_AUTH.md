@@ -2,8 +2,8 @@
 
 **Phase:** Phase 3 – Administrator Authentication and Configuration  
 **Phase Status:** In Progress  
-**Active Feature:** `F3.1` (`feature/admin-login-sessions`) — Implemented – Awaiting Owner Testing  
-**Completion Status:** In Progress (`F3.1` implemented & verified; `F3.2` and `F3.3` pending)
+**Active Feature:** `F3.2` (`feature/admin-game-configuration`) — In Progress (`F3.1` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F3.1` approved & merged; `F3.2` in progress; `F3.3` pending)
 
 ---
 
@@ -173,7 +173,7 @@ npm run build
 - [x] Cross-origin requests to admin mutations are rejected with `403 CSRF_REJECTED`, and repeated failed login attempts do not lock out subsequent valid logins (per Project Owner directive).
 - [x] `/admin` is server-protected and redirects unauthenticated visitors to `/admin/login`; `/admin/login` renders zero public registration/signup controls.
 - [x] All 77/77 Vitest tests, static checks, production build, and live server probes pass.
-- [ ] Project Owner tests `F3.1` in the live running application and grants explicit approval.
+- [x] Project Owner tests `F3.1` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
