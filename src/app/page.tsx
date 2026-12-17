@@ -22,7 +22,7 @@ export default function HomePage() {
           ✦
         </div>
         <p className="mb-2 text-xs font-semibold tracking-[0.28em] text-gold-shimmer uppercase">
-          Phase 2 Database &amp; Backend Foundation · Feature F2.3
+          Phase 3 Administration · Feature F3.1
         </p>
         <h1 className="font-christmas-display text-4xl font-bold tracking-tight text-champagne-ivory sm:text-5xl md:text-6xl">
           Christmas Wonderland
@@ -47,7 +47,7 @@ export default function HomePage() {
               href="/admin/login"
               className="rounded-full border border-warm-gold/40 bg-midnight-pine/75 px-3 py-1 text-xs font-medium text-gold-shimmer transition hover:border-warm-gold hover:text-champagne-ivory"
             >
-              Admin Portal Shell →
+              Admin Portal →
             </Link>
             <span className="rounded-full border border-warm-gold/40 bg-emerald-velvet px-3 py-1 text-xs font-medium tracking-wide text-champagne-ivory">
               Config Validated

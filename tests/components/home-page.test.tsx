@@ -33,7 +33,7 @@ describe("HomePage (Phase 1 Foundation)", () => {
       "href",
       "/api/game/status"
     );
-    expect(screen.getByRole("link", { name: /Admin Portal Shell/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Admin Portal/i })).toHaveAttribute(
       "href",
       "/admin/login"
     );

@@ -1,0 +1,182 @@
+# PHASE_03_ADMIN_AUTH.md — Administrator Authentication and Configuration
+
+**Phase:** Phase 3 – Administrator Authentication and Configuration  
+**Phase Status:** In Progress  
+**Active Feature:** `F3.1` (`feature/admin-login-sessions`) — Implemented – Awaiting Owner Testing  
+**Completion Status:** In Progress (`F3.1` implemented & verified; `F3.2` and `F3.3` pending)
+
+---
+
+## 1. Phase Objective
+
+Implement secure, production-grade administrator authentication backed by Argon2id password verification, opaque SHA-256 database sessions in `HttpOnly` cookies, CSRF origin validation, sliding-window login rate limiting, and server-side route protection (`F3.1`), followed by dynamic game configuration (`F3.2`) and privacy-safe aggregate game status visibility (`F3.3`).
+
+---
+
+## 2. Requirements
+
+Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SPECIFICATION.md` Section 2, and `MASTER_IMPLEMENTATION_PLAN.md`:
+- **F3.1 (`feature/admin-login-sessions`):**
+  - `POST /api/admin/login` verifying administrator credentials with Argon2id (with constant-time dummy verification on unknown usernames to prevent timing enumeration), rejecting invalid credentials with identical generic `401 INVALID_CREDENTIALS`, enforcing sliding-window rate limiting (`5` attempts / `15` minutes with `429 RATE_LIMITED` + `Retry-After`), validating same-origin CSRF headers (`403 CSRF_REJECTED`), issuing opaque 32-byte (64-hex) session tokens stored exclusively as SHA-256 hashes in `admin_sessions`, and setting an `HttpOnly`, `SameSite=Lax`, `Path=/` (`Secure` in production) `cw_admin_session` cookie.
+  - `POST /api/admin/logout` validating CSRF origin + active session, revoking the `admin_sessions` row via `revoked_at`, and clearing the session cookie (`Max-Age=0`).
+  - `GET /api/admin/session` returning the active authenticated administrator's username and UTC session expiration (or `401 ADMIN_UNAUTHORIZED` when missing/expired/revoked), with `Cache-Control: no-store`.
+  - Dedicated luxury Christmas `/admin/login` UI with show/hide password toggle, accessible error states, and zero public registration/signup links, plus server-side protected `/admin` control center redirecting unauthenticated visitors to `/admin/login`.
+  - Secure local CLI bootstrap tool (`npm run admin:bootstrap`) allowing the Project Owner to provision or rotate an administrator password interactively into PostgreSQL without hardcoding or printing credentials.
+- **F3.2 (`feature/admin-game-configuration`):** Dynamic participant limit (`3..100`) and UTC reveal date/time configuration (`POST /api/admin/game/configure` + UI). *(Pending)*
+- **F3.3 (`feature/admin-game-status`):** Aggregate game status API (`GET /api/admin/game`) and shareable participant link UI with strict zero-private-message visibility. *(Pending)*
+
+---
+
+## 3. Technical Approach (F3.1)
+
+- **Rate Limiting (`src/lib/security/rate-limit.ts`):** Reusable injectable-clock `SlidingWindowRateLimiter` with `getClientIp()` extraction and `adminLoginRateLimiter` configured to `5` login attempts per `15`-minute window keyed by `<ip>:<normalizedUsername>`, raising `RateLimitError` (`429`) with exact `retryAfterSeconds` populated into the HTTP `Retry-After` response header.
+- **CSRF Origin Enforcement (`src/lib/security/csrf.ts`):** `assertValidAdminOrigin()` validates `Origin`, `Referer`, and `Sec-Fetch-Site` headers against the configured `APP_URL` / request host on every mutating administrator endpoint, throwing `ForbiddenError` (`403 CSRF_REJECTED`) on cross-origin or cross-site requests.
+- **Opaque Session Tokens & Cookie Policy (`src/lib/security/session.ts`):** Generates cryptographically secure 32-byte random hex tokens (`crypto.randomBytes(32).toString("hex")`), hashes tokens via SHA-256 (`hashSessionToken`) before database storage or lookup so raw tokens never touch PostgreSQL or logs, and builds `cw_admin_session` cookie options (`httpOnly: true`, `sameSite: "lax"`, `path: "/"`, `secure: NODE_ENV === "production"`).
+- **Administrator Auth Service (`src/services/admin/auth-service.ts`):**
+  - `authenticateAdministrator()`: normalizes username (`trim().toLowerCase()`), executes Argon2id verification against stored hash (or runs `verifyDummyPassword()` when the username does not exist), persists `admin_sessions` with SHA-256 `tokenHash` and server-UTC `expiresAt`, and updates `lastLoginAt`.
+  - `validateAdminSession()` / `requireAdminSession()`: hashes incoming cookie token, verifies matching non-revoked, non-expired (`expiresAt > now`) row using injectable UTC `Clock`, and throws `UnauthorizedError` (`401 ADMIN_UNAUTHORIZED`) otherwise.
+  - `revokeAdminSession()`: stamps `revokedAt = now` on the session row immediately invalidating future token reuse.
+  - `getCurrentAdminFromCookies()` & `requireAdminFromRequest()`: clean helpers for both Next.js Server Components (`next/headers` `cookies()`) and API route handlers (`Request`).
+- **Administrator Route Handlers & Server-Protected UI:**
+  - `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session` wrapped in `withApiErrorHandling()` with `Cache-Control: no-store`.
+  - `/admin` (`src/app/admin/page.tsx`) uses `export const dynamic = "force-dynamic"` and calls `getCurrentAdminFromCookies()`, issuing a server-side redirect to `/admin/login` whenever unauthenticated.
+  - `/admin/login` (`src/app/admin/login/page.tsx`) automatically redirects already-authenticated administrators to `/admin`, otherwise rendering `AdminLogin`.
+- **Zero Hardcoded Credentials (`scripts/bootstrap-admin.ts`):** `npm run admin:bootstrap` prompts for username and masked password (min 12 chars + confirmation), computes Argon2id locally, and upserts directly into `administrators` without echoing secrets.
+
+---
+
+## 4. Dependencies
+
+- **Phase 2 (`F2.1`–`F2.3`) Approved:** Satisfied (Phase 2 Completion Approved on 2026-12-18; merged on `main` at `37f4eed`).
+- Relies on `administrators` and `admin_sessions` tables from `F2.1`, `@node-rs/argon2` helpers from `F2.2`, and `AppError` / `withApiErrorHandling` / `Clock` from `F1.2`.
+
+---
+
+## 5. Implementation Details (F3.1)
+
+- Implemented `src/lib/security/rate-limit.ts`, `src/lib/security/csrf.ts`, `src/lib/security/session.ts`.
+- Implemented `src/services/admin/auth-service.ts` covering Argon2id authentication, DB session issuance, validation, UTC expiration enforcement, and immediate revocation.
+- Implemented API routes:
+  - `src/app/api/admin/login/route.ts`
+  - `src/app/api/admin/logout/route.ts`
+  - `src/app/api/admin/session/route.ts`
+- Implemented UI components & pages:
+  - `src/components/admin/AdminLogin.tsx`
+  - `src/components/admin/AdminLogoutButton.tsx`
+  - `src/app/admin/login/page.tsx`
+  - `src/app/admin/page.tsx`
+- Added interactive masked admin provisioning script `scripts/bootstrap-admin.ts` and `"admin:bootstrap"` script in `package.json`.
+- Updated `src/app/page.tsx` header badge (`Phase 3 Administration · Feature F3.1`) and link (`Admin Portal →`).
+- Added 12 new automated tests across unit (`security-primitives.test.ts`), component (`admin-login.test.tsx`), and live PostgreSQL integration (`admin-auth.test.ts`) suites, and aligned existing home/shared component tests (`home-page.test.tsx`, `shared-ui.test.tsx`).
+
+---
+
+## 6. Created Files (F3.1)
+
+- `src/lib/security/rate-limit.ts`
+- `src/lib/security/csrf.ts`
+- `src/lib/security/session.ts`
+- `src/services/admin/auth-service.ts`
+- `src/app/api/admin/login/route.ts`
+- `src/app/api/admin/logout/route.ts`
+- `src/app/api/admin/session/route.ts`
+- `src/components/admin/AdminLogin.tsx`
+- `src/components/admin/AdminLogoutButton.tsx`
+- `src/app/admin/page.tsx`
+- `scripts/bootstrap-admin.ts`
+- `tests/unit/security-primitives.test.ts`
+- `tests/components/admin-login.test.tsx`
+- `tests/integration/admin-auth.test.ts`
+- `docs/phases/PHASE_03_ADMIN_AUTH.md`
+- `docs/test-cases/PHASE_03_TEST_CASES.md`
+
+---
+
+## 7. Modified Files (F3.1)
+
+- `package.json`
+- `src/app/admin/login/page.tsx`
+- `src/app/page.tsx`
+- `tests/components/home-page.test.tsx`
+- `tests/components/shared-ui.test.tsx`
+- `MASTER_IMPLEMENTATION_PLAN.md`
+- `DEVELOPMENT_PROGRESS.md`
+- `docs/phases/PHASE_02_DATABASE_BACKEND.md`
+- `docs/test-cases/PHASE_02_TEST_CASES.md`
+
+---
+
+## 8. Database Changes
+
+- No schema or migration changes required; `F3.1` writes and queries `administrators` and `admin_sessions` tables provisioned in `F2.1`.
+- Local `christmas_wonderland_dev` retains zero hardcoded administrator credentials; the Project Owner provisions their own local admin account via `npm run admin:bootstrap`.
+
+---
+
+## 9. API Changes
+
+- `POST /api/admin/login` — Validates CSRF origin, sliding-window rate limit (`5 / 15m`), Zod payload (`username`, `password`), Argon2id hash, inserts SHA-256 hashed session into `admin_sessions`, sets `HttpOnly` `SameSite=Lax` cookie `cw_admin_session`, returns `{ ok: true, data: { authenticated: true, username, expiresAt } }` (`200 OK`, `Cache-Control: no-store`).
+- `POST /api/admin/logout` — Validates CSRF origin and active session, marks `revoked_at = now` in `admin_sessions`, clears `cw_admin_session` (`Max-Age=0`), returns `{ ok: true, data: { authenticated: false } }` (`200 OK`, `Cache-Control: no-store`).
+- `GET /api/admin/session` — Validates active non-revoked, non-expired session cookie, returns `{ ok: true, data: { authenticated: true, username, expiresAt } }` (`200 OK`, `Cache-Control: no-store`) or `401 ADMIN_UNAUTHORIZED`.
+
+---
+
+## 10. Test Cases
+
+Recorded in [PHASE_03_TEST_CASES.md](../test-cases/PHASE_03_TEST_CASES.md) (`TC-03-01-001` through `TC-03-01-009` for `F3.1`).
+
+---
+
+## 11. Exact Test Commands (F3.1)
+
+```powershell
+npm run format:check
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+```
+
+---
+
+## 12. Test Results (F3.1)
+
+- `npm run format:check`: **Pass** (all matched files cleanly formatted)
+- `npm run typecheck`: **Pass** (0 TypeScript errors)
+- `npm run lint`: **Pass** (0 ESLint errors or warnings)
+- `npm run test`: **Pass** (**19/19 test files, 77/77 tests passed** — 12 new `F3.1` unit/component/live-PostgreSQL integration tests + 65 prior Phase 1 & Phase 2 regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled `/admin`, `/admin/login`, `/api/admin/login`, `/api/admin/logout`, `/api/admin/session`, `/api/game/status`, `/api/health`, `/` cleanly in 5.3s)
+- Live Built Server Probe (port `3018` against `christmas_wonderland_dev`): **Pass** (6/6 assertions True: unauth `/admin` 307 → `/admin/login`; `/admin/login` HTTP 200 with login form; unauth `/api/admin/session` HTTP 401; cross-origin `POST /api/admin/login` HTTP 403 CSRF rejected; regression `/api/health` HTTP 200 `ok: true`; regression `/api/game/status` HTTP 200 `ok: true`)
+
+---
+
+## 13. Known Issues
+
+- None blocking. Existing upstream Next.js 15 transitive PostCSS advisory remains tracked for Phase 10 security audit.
+
+---
+
+## 14. Known Limitations (F3.1)
+
+1. Game configuration (`POST /api/admin/game/configure` + form) and aggregate status (`GET /api/admin/game` + shareable link) are scoped to `F3.2` and `F3.3` respectively and are clearly listed on `/admin` as upcoming Phase 3 features.
+2. Sliding-window rate limiting currently stores attempt timestamps in process memory (`SlidingWindowRateLimiter`), matching the single-instance monolith architecture documented in `ARCHITECTURE.md` (Phase 10 hardens coverage across all endpoints).
+3. Local `christmas_wonderland_dev` starts with `0` administrator rows by design so no password is ever hardcoded; running `npm run admin:bootstrap` once sets the Project Owner's chosen local dev password.
+
+---
+
+## 15. Acceptance Criteria (F3.1)
+
+- [x] Administrator login verifies passwords with Argon2id (and constant-time dummy verification on unknown usernames) and returns identical generic `401 INVALID_CREDENTIALS` on failures.
+- [x] Successful login stores only the SHA-256 hash of a 64-hex opaque session token in `admin_sessions` and sets an `HttpOnly`, `SameSite=Lax`, `Path=/` (`Secure` in production) cookie.
+- [x] `GET /api/admin/session` validates active DB sessions against server UTC time and rejects unauthenticated, revoked, or expired tokens with `401 ADMIN_UNAUTHORIZED`.
+- [x] `POST /api/admin/logout` revokes the DB session immediately, clears the cookie, and invalidates subsequent reuse of the revoked token.
+- [x] Cross-origin requests to admin mutations are rejected with `403 CSRF_REJECTED`, and repeated login attempts (>5 / 15 min) return `429 RATE_LIMITED` with `Retry-After`.
+- [x] `/admin` is server-protected and redirects unauthenticated visitors to `/admin/login`; `/admin/login` renders zero public registration/signup controls.
+- [x] All 77/77 Vitest tests, static checks, production build, and live server probes pass.
+- [ ] Project Owner tests `F3.1` in the live running application and grants explicit approval.
+
+---
+
+## 16. Completion Status
+
+**In Progress** (`F3.1` Implemented – Awaiting Owner Testing; `F3.2` and `F3.3` pending)
