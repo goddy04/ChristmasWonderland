@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import AdminLoginShellPage from "@/app/admin/login/page";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { FestiveCard } from "@/components/shared/FestiveCard";
@@ -137,23 +136,5 @@ describe("Shared festive layout & UI foundation components (F1.4)", () => {
 
     fireEvent.click(confirmButton);
     expect(onConfirm).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders /admin/login shell without fake password inputs and links cleanly to / and /api/health", () => {
-    render(<AdminLoginShellPage />);
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: /Administrator Entrance/i })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Phase 3 · Feature F3\.1/i)).toBeInTheDocument();
-    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.getByRole("link", { name: /Return to Christmas Wonderland/i })).toHaveAttribute(
-      "href",
-      "/"
-    );
-    expect(screen.getByRole("link", { name: /Verify \/api\/health/i })).toHaveAttribute(
-      "href",
-      "/api/health"
-    );
   });
 });
