@@ -9,7 +9,7 @@
 
 ## 1. Phase Objective
 
-Implement secure, production-grade administrator authentication backed by Argon2id password verification, opaque SHA-256 database sessions in `HttpOnly` cookies, CSRF origin validation, sliding-window login rate limiting, and server-side route protection (`F3.1`), followed by dynamic game configuration (`F3.2`) and privacy-safe aggregate game status visibility (`F3.3`).
+Implement secure, production-grade administrator authentication backed by Argon2id password verification, opaque SHA-256 database sessions in `HttpOnly` cookies, CSRF origin validation, and server-side route protection (`F3.1`), followed by dynamic game configuration (`F3.2`) and privacy-safe aggregate game status visibility (`F3.3`).
 
 ---
 
@@ -17,7 +17,7 @@ Implement secure, production-grade administrator authentication backed by Argon2
 
 Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SPECIFICATION.md` Section 2, and `MASTER_IMPLEMENTATION_PLAN.md`:
 - **F3.1 (`feature/admin-login-sessions`):**
-  - `POST /api/admin/login` verifying administrator credentials with Argon2id (with constant-time dummy verification on unknown usernames to prevent timing enumeration), rejecting invalid credentials with identical generic `401 INVALID_CREDENTIALS`, enforcing sliding-window rate limiting (`5` attempts / `15` minutes with `429 RATE_LIMITED` + `Retry-After`), validating same-origin CSRF headers (`403 CSRF_REJECTED`), issuing opaque 32-byte (64-hex) session tokens stored exclusively as SHA-256 hashes in `admin_sessions`, and setting an `HttpOnly`, `SameSite=Lax`, `Path=/` (`Secure` in production) `cw_admin_session` cookie.
+  - `POST /api/admin/login` verifying administrator credentials with Argon2id (with constant-time dummy verification on unknown usernames to prevent timing enumeration), rejecting invalid credentials with identical generic `401 INVALID_CREDENTIALS`, validating same-origin CSRF headers (`403 CSRF_REJECTED`), issuing opaque 32-byte (64-hex) session tokens stored exclusively as SHA-256 hashes in `admin_sessions`, and setting an `HttpOnly`, `SameSite=Lax`, `Path=/` (`Secure` in production) `cw_admin_session` cookie. *(Login attempt lockout was removed per explicit Project Owner directive on 2026-12-18.)*
   - `POST /api/admin/logout` validating CSRF origin + active session, revoking the `admin_sessions` row via `revoked_at`, and clearing the session cookie (`Max-Age=0`).
   - `GET /api/admin/session` returning the active authenticated administrator's username and UTC session expiration (or `401 ADMIN_UNAUTHORIZED` when missing/expired/revoked), with `Cache-Control: no-store`.
   - Dedicated luxury Christmas `/admin/login` UI with show/hide password toggle, accessible error states, and zero public registration/signup links, plus server-side protected `/admin` control center redirecting unauthenticated visitors to `/admin/login`.
@@ -29,7 +29,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
 
 ## 3. Technical Approach (F3.1)
 
-- **Rate Limiting (`src/lib/security/rate-limit.ts`):** Reusable injectable-clock `SlidingWindowRateLimiter` with `getClientIp()` extraction and `adminLoginRateLimiter` configured to `5` login attempts per `15`-minute window keyed by `<ip>:<normalizedUsername>`, raising `RateLimitError` (`429`) with exact `retryAfterSeconds` populated into the HTTP `Retry-After` response header.
+- **Reusable Rate Limiter Utility (`src/lib/security/rate-limit.ts`):** Injectable-clock `SlidingWindowRateLimiter` and `getClientIp()` utility retained for optional use in later phases; per explicit Project Owner request (2026-12-18), login rate-limit lockout is NOT applied on `POST /api/admin/login`.
 - **CSRF Origin Enforcement (`src/lib/security/csrf.ts`):** `assertValidAdminOrigin()` validates `Origin`, `Referer`, and `Sec-Fetch-Site` headers against the configured `APP_URL` / request host on every mutating administrator endpoint, throwing `ForbiddenError` (`403 CSRF_REJECTED`) on cross-origin or cross-site requests.
 - **Opaque Session Tokens & Cookie Policy (`src/lib/security/session.ts`):** Generates cryptographically secure 32-byte random hex tokens (`crypto.randomBytes(32).toString("hex")`), hashes tokens via SHA-256 (`hashSessionToken`) before database storage or lookup so raw tokens never touch PostgreSQL or logs, and builds `cw_admin_session` cookie options (`httpOnly: true`, `sameSite: "lax"`, `path: "/"`, `secure: NODE_ENV === "production"`).
 - **Administrator Auth Service (`src/services/admin/auth-service.ts`):**
@@ -115,7 +115,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
 
 ## 9. API Changes
 
-- `POST /api/admin/login` — Validates CSRF origin, sliding-window rate limit (`5 / 15m`), Zod payload (`username`, `password`), Argon2id hash, inserts SHA-256 hashed session into `admin_sessions`, sets `HttpOnly` `SameSite=Lax` cookie `cw_admin_session`, returns `{ ok: true, data: { authenticated: true, username, expiresAt } }` (`200 OK`, `Cache-Control: no-store`).
+- `POST /api/admin/login` — Validates CSRF origin, Zod payload (`username`, `password`), Argon2id hash, inserts SHA-256 hashed session into `admin_sessions`, sets `HttpOnly` `SameSite=Lax` cookie `cw_admin_session`, returns `{ ok: true, data: { authenticated: true, username, expiresAt } }` (`200 OK`, `Cache-Control: no-store`).
 - `POST /api/admin/logout` — Validates CSRF origin and active session, marks `revoked_at = now` in `admin_sessions`, clears `cw_admin_session` (`Max-Age=0`), returns `{ ok: true, data: { authenticated: false } }` (`200 OK`, `Cache-Control: no-store`).
 - `GET /api/admin/session` — Validates active non-revoked, non-expired session cookie, returns `{ ok: true, data: { authenticated: true, username, expiresAt } }` (`200 OK`, `Cache-Control: no-store`) or `401 ADMIN_UNAUTHORIZED`.
 
@@ -159,7 +159,7 @@ npm run build
 ## 14. Known Limitations (F3.1)
 
 1. Game configuration (`POST /api/admin/game/configure` + form) and aggregate status (`GET /api/admin/game` + shareable link) are scoped to `F3.2` and `F3.3` respectively and are clearly listed on `/admin` as upcoming Phase 3 features.
-2. Sliding-window rate limiting currently stores attempt timestamps in process memory (`SlidingWindowRateLimiter`), matching the single-instance monolith architecture documented in `ARCHITECTURE.md` (Phase 10 hardens coverage across all endpoints).
+2. Per explicit Project Owner request on 2026-12-18, the `Too many login attempts` lockout was removed from `POST /api/admin/login`; `SlidingWindowRateLimiter` remains available as a tested utility in `src/lib/security/rate-limit.ts` if rate limiting is ever requested on other endpoints in Phase 10.
 3. Local `christmas_wonderland_dev` starts with `0` administrator rows by design so no password is ever hardcoded; running `npm run admin:bootstrap` once sets the Project Owner's chosen local dev password.
 
 ---
@@ -170,7 +170,7 @@ npm run build
 - [x] Successful login stores only the SHA-256 hash of a 64-hex opaque session token in `admin_sessions` and sets an `HttpOnly`, `SameSite=Lax`, `Path=/` (`Secure` in production) cookie.
 - [x] `GET /api/admin/session` validates active DB sessions against server UTC time and rejects unauthenticated, revoked, or expired tokens with `401 ADMIN_UNAUTHORIZED`.
 - [x] `POST /api/admin/logout` revokes the DB session immediately, clears the cookie, and invalidates subsequent reuse of the revoked token.
-- [x] Cross-origin requests to admin mutations are rejected with `403 CSRF_REJECTED`, and repeated login attempts (>5 / 15 min) return `429 RATE_LIMITED` with `Retry-After`.
+- [x] Cross-origin requests to admin mutations are rejected with `403 CSRF_REJECTED`, and repeated failed login attempts do not lock out subsequent valid logins (per Project Owner directive).
 - [x] `/admin` is server-protected and redirects unauthenticated visitors to `/admin/login`; `/admin/login` renders zero public registration/signup controls.
 - [x] All 77/77 Vitest tests, static checks, production build, and live server probes pass.
 - [ ] Project Owner tests `F3.1` in the live running application and grants explicit approval.

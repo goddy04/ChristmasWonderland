@@ -54,8 +54,7 @@ export default async function AdminPortalPage() {
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
             <li>
               <strong className="text-champagne-ivory">F3.1 (Active):</strong> Argon2id login,
-              database-backed HttpOnly sessions, rate limiting, CSRF protection, and server-side
-              route guards.
+              database-backed HttpOnly sessions, CSRF protection, and server-side route guards.
             </li>
             <li>
               <strong className="text-champagne-ivory">F3.2 (Next):</strong> Dynamic participant

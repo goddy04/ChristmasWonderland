@@ -3,7 +3,6 @@ import { apiSuccess, withApiErrorHandling } from "@/lib/api/response";
 import { ValidationError } from "@/lib/errors/app-error";
 import { logger } from "@/lib/logging/logger";
 import { assertValidAdminOrigin } from "@/lib/security/csrf";
-import { adminLoginRateLimiter, getClientIp } from "@/lib/security/rate-limit";
 import { ADMIN_SESSION_COOKIE_NAME, buildAdminSessionCookieOptions } from "@/lib/security/session";
 import { authenticateAdministrator, normalizeAdminUsername } from "@/services/admin/auth-service";
 
@@ -34,20 +33,11 @@ export const POST = withApiErrorHandling(
 
     const parsed = adminLoginSchema.parse(body);
     const normalizedUsername = normalizeAdminUsername(parsed.username);
-    const rateKey = `${getClientIp(request)}:${normalizedUsername}`;
-
-    adminLoginRateLimiter.assertAllowedAndConsume(
-      rateKey,
-      "Too many login attempts. Please wait before trying again."
-    );
 
     const loginResult = await authenticateAdministrator({
       username: normalizedUsername,
       password: parsed.password,
     });
-
-    // Clear rate-limit counter upon verified login
-    adminLoginRateLimiter.reset(rateKey);
 
     logger.info("admin.login.succeeded", {
       username: loginResult.username,

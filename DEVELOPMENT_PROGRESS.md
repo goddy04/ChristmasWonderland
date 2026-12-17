@@ -3,7 +3,7 @@
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
 **Current Phase:** Phase 3 – Administrator Authentication and Configuration  
-**Current Feature:** `F3.1` – Administrator Login, Database Sessions, CSRF, Rate Limiting & Route Guards (`Implemented – Awaiting Owner Testing`)  
+**Current Feature:** `F3.1` – Administrator Login, Database Sessions, CSRF Protection & Route Guards (`Implemented – Awaiting Owner Testing`)  
 **Active Git Branch:** `feature/admin-login-sessions` (Unpushed — awaiting explicit Project Owner approval)  
 **Last Updated:** 2026-12-18
 
@@ -12,7 +12,7 @@
 ## 1. Current Status Summary
 
 - **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`).
-- **Currently Implemented & Ready for Owner Testing:** Phase 3, Feature `F3.1` (`feature/admin-login-sessions`) — Argon2id login (`POST /api/admin/login`), DB-backed SHA-256 hashed `HttpOnly` sessions (`GET /api/admin/session`, `POST /api/admin/logout`), sliding-window rate limiting (`5` attempts / `15` min), CSRF origin validation, `/admin/login` UI, server-protected `/admin` control center, and interactive masked CLI `npm run admin:bootstrap`.
+- **Currently Implemented & Ready for Owner Testing:** Phase 3, Feature `F3.1` (`feature/admin-login-sessions`) — Argon2id login (`POST /api/admin/login`), DB-backed SHA-256 hashed `HttpOnly` sessions (`GET /api/admin/session`, `POST /api/admin/logout`), CSRF origin validation, `/admin/login` UI, server-protected `/admin` control center, and interactive masked CLI `npm run admin:bootstrap`. *(Login lockout removed from `POST /api/admin/login` per Project Owner directive.)*
 - **Pending User Approval:** **Feature `F3.1` Approval** (before pushing `feature/admin-login-sessions` to GitHub, merging into `main`, and starting `F3.2`).
 - **Blockers / Local Environment Notes:**
   - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433`. Local dev DB starts with zero hardcoded admin accounts — run `npm run admin:bootstrap` once to set your chosen local dev password securely.
@@ -54,7 +54,7 @@
 | Phase 2 | F2.1 | Complete Prisma Schema, SQL Constraints & Migrations | Completed – Approved | Pass (11/11 F2.1 checks; 50/50 Vitest incl. live PostgreSQL constraints & rollback) | Approved (2026-12-17) | `feature/database-schema-migrations` | `29f3cfc` | Pushed & merged into `main` |
 | Phase 2 | F2.2 | Idempotent Database Seed (Ornament Catalogue, Initial Game & Admin Bootstrap) | Completed – Approved | Pass (7/7 F2.2 checks; 57/57 Vitest; live idempotent seed verified) | Approved (2026-12-17) | `feature/database-seed` | `3a762f3` | Pushed & merged into `main` |
 | Phase 2 | F2.3 | Core Game State Machine & Public Game Status Service/API | Completed – Approved | Pass (7/7 F2.3 checks; 66/66 Vitest incl. privacy & FOR UPDATE locks) | Approved (2026-12-18) | `feature/game-state-engine` | `9b7a880` | Pushed & merged into `main` |
-| Phase 3 | F3.1 | Administrator Login, Database Sessions, CSRF, Rate Limiting & Route Guards | Implemented – Awaiting Owner Testing | Pass (9/9 F3.1 checks; 77/77 Vitest incl. live PostgreSQL auth & built-server probes; build green) | Pending Owner Testing | `feature/admin-login-sessions` | Pending local commit | Not pushed (awaiting approval) |
+| Phase 3 | F3.1 | Administrator Login, Database Sessions, CSRF & Route Guards | Implemented – Awaiting Owner Testing | Pass (9/9 F3.1 checks; 77/77 Vitest incl. live PostgreSQL auth & built-server probes; build green) | Pending Owner Testing | `feature/admin-login-sessions` | Pending push | Not pushed (awaiting approval) |
 | Phase 3 | F3.2 | Administrator Dynamic Game Configuration (`participant_limit` & UTC `reveal_at`) | Pending | Not run | Pending | TBD | — | — |
 | Phase 3 | F3.3 | Administrator Aggregate Game Status & Shareable Participant Link | Pending | Not run | Pending | TBD | — | — |
 
@@ -85,4 +85,4 @@
 | 2026-12-17 | Phase 2 / F2.3 | Implemented & tested | Implemented core 7-state game state machine with server-UTC derived `REVEAL_AVAILABLE`, PostgreSQL `FOR UPDATE` row-locking & serializable retry helpers, privacy-safe public game status service, and `GET /api/game/status` on `feature/game-state-engine`. Passed all 66/66 Vitest tests, static checks, build, and live probes. Awaiting Owner testing & approval. |
 | 2026-12-18 | Phase 2 / F2.3 | Approved & merged | Project Owner explicitly approved Feature `F2.3`, GitHub push, and merge into `main`. Phase 2 integration verification passed (66/66 tests, live PostgreSQL 17.12, clean production build). Phase 2 Completion Report presented for explicit Phase 2 approval. |
 | 2026-12-18 | Phase 2 | Phase approved | Project Owner granted explicit Phase 2 Completion Approval; cleared to begin Phase 3 (`F3.1`). |
-| 2026-12-18 | Phase 3 / F3.1 | Implemented & tested | Implemented Argon2id administrator authentication (`POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session`), DB-backed SHA-256 `HttpOnly` sessions, sliding-window rate limiting (`5/15m`), CSRF origin enforcement, `/admin/login` form, server-protected `/admin` control center, and masked CLI `npm run admin:bootstrap` on `feature/admin-login-sessions`. Passed all 77/77 Vitest tests, static checks, production build, and live built-server probes. Awaiting Owner testing & approval. |
+| 2026-12-18 | Phase 3 / F3.1 | Implemented & tested | Implemented Argon2id administrator authentication (`POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session`), DB-backed SHA-256 `HttpOnly` sessions, CSRF origin enforcement, `/admin/login` form, server-protected `/admin` control center, and masked CLI `npm run admin:bootstrap` on `feature/admin-login-sessions` (login rate-limit lockout removed per Project Owner request). Passed all 77/77 Vitest tests, static checks, and production build. Awaiting Owner testing & approval. |

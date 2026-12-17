@@ -7,7 +7,6 @@ import { GET as sessionRoute } from "@/app/api/admin/session/route";
 import { createFixedClock } from "@/lib/clock/clock";
 import { createPrismaClientForUrl, disconnectPrisma } from "@/lib/db/prisma";
 import { hashPassword } from "@/lib/security/password";
-import { adminLoginRateLimiter } from "@/lib/security/rate-limit";
 import { ADMIN_SESSION_COOKIE_NAME, hashSessionToken } from "@/lib/security/session";
 import {
   authenticateAdministrator,
@@ -50,18 +49,16 @@ function extractCookieToken(setCookieHeader: string | null): string | null {
   return match?.[1] ?? null;
 }
 
-describe("Phase 3 F3.1 — Administrator Argon2id Login, DB Sessions, Logout, CSRF & Rate Limit", () => {
+describe("Phase 3 F3.1 — Administrator Argon2id Login, DB Sessions, Logout & CSRF", () => {
   beforeEach(async () => {
     originalDatabaseUrl = process.env.DATABASE_URL;
     process.env.DATABASE_URL = testDatabaseUrl;
     await disconnectPrisma();
-    adminLoginRateLimiter.clearAll();
     await resetAdminTables();
     await seedTestAdmin();
   });
 
   afterAll(async () => {
-    adminLoginRateLimiter.clearAll();
     await resetAdminTables();
     if (originalDatabaseUrl === undefined) {
       delete process.env.DATABASE_URL;
@@ -250,7 +247,7 @@ describe("Phase 3 F3.1 — Administrator Argon2id Login, DB Sessions, Logout, CS
     ).rejects.toMatchObject({ statusCode: 401, code: "ADMIN_UNAUTHORIZED" });
   });
 
-  it("blocks cross-origin CSRF attempts with 403 and enforces 5-attempt login rate limit (429 + Retry-After)", async () => {
+  it("blocks cross-origin CSRF attempts with 403 and allows valid login after repeated failed attempts without lockout", async () => {
     const csrfRes = await loginRoute(
       new Request("http://localhost:3000/api/admin/login", {
         method: "POST",
@@ -267,8 +264,8 @@ describe("Phase 3 F3.1 — Administrator Argon2id Login, DB Sessions, Logout, CS
     );
     expect(csrfRes.status).toBe(403);
 
-    // Exhaust 5 failed attempts from same IP + username
-    for (let i = 0; i < 5; i += 1) {
+    // 6 failed attempts from same IP + username should return 401 without triggering a lockout
+    for (let i = 0; i < 6; i += 1) {
       const attemptRes = await loginRoute(
         new Request("http://localhost:3000/api/admin/login", {
           method: "POST",
@@ -286,8 +283,8 @@ describe("Phase 3 F3.1 — Administrator Argon2id Login, DB Sessions, Logout, CS
       expect(attemptRes.status).toBe(401);
     }
 
-    // 6th attempt must be rate-limited 429 with Retry-After
-    const blockedRes = await loginRoute(
+    // Subsequent valid credentials still succeed cleanly (200)
+    const validRes = await loginRoute(
       new Request("http://localhost:3000/api/admin/login", {
         method: "POST",
         headers: {
@@ -301,10 +298,10 @@ describe("Phase 3 F3.1 — Administrator Argon2id Login, DB Sessions, Logout, CS
         }),
       })
     );
-    const blockedBody = await blockedRes.json();
+    const validBody = await validRes.json();
 
-    expect(blockedRes.status).toBe(429);
-    expect(blockedBody.error.code).toBe("RATE_LIMITED");
-    expect(Number(blockedRes.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(validRes.status).toBe(200);
+    expect(validBody.ok).toBe(true);
+    expect(validBody.data.authenticated).toBe(true);
   });
 });
