@@ -1,6 +1,7 @@
 // Prisma Schema — Christmas Wonderland
-// Phase 1 (F1.3): PostgreSQL datasource & Prisma Client connectivity foundation.
-// Full domain entities, constraints, and migrations will be added in Phase 2 (F2.1).
+// Phase 2 (F2.1): Complete normalized relational schema for PostgreSQL.
+// Additional database-level CHECK constraints and partial unique indexes are
+// enforced in the accompanying SQL migration under prisma/migrations/.
 
 generator client {
   provider = "prisma-client-js"
@@ -10,4 +11,135 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+}
+
+enum GameStatus {
+  SETUP
+  REGISTRATION_OPEN
+  ASSIGNMENTS_GENERATED
+  CONTRIBUTIONS_IN_PROGRESS
+  READY_FOR_REVEAL
+  REVEAL_AVAILABLE
+  RESET
+
+  @@map("game_status")
+}
+
+model Game {
+  id               String     @id @default(uuid()) @db.Uuid
+  participantLimit Int?       @map("participant_limit")
+  revealAt         DateTime?  @map("reveal_at") @db.Timestamptz(6)
+  adminTimezone    String     @default("UTC") @map("admin_timezone") @db.VarChar(64)
+  status           GameStatus @default(SETUP)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  resetAt          DateTime?  @map("reset_at") @db.Timestamptz(6)
+
+  participants  Participant[]
+  assignments   Assignment[]
+  contributions Contribution[]
+
+  @@map("games")
+}
+
+model Participant {
+  id             String   @id @default(uuid()) @db.Uuid
+  gameId         String   @map("game_id") @db.Uuid
+  displayName    String   @map("display_name") @db.VarChar(60)
+  normalizedName String   @map("normalized_name") @db.VarChar(60)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  game               Game        @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  assignmentAsSanta  Assignment? @relation("SantaParticipant")
+  assignmentAsChild  Assignment? @relation("ChildParticipant")
+
+  @@unique([gameId, normalizedName], map: "uq_participants_game_normalized_name")
+  @@unique([gameId, id], map: "uq_participants_game_id")
+  @@index([gameId], map: "idx_participants_game_id")
+  @@map("participants")
+}
+
+model Assignment {
+  id                 String   @id @default(uuid()) @db.Uuid
+  gameId             String   @map("game_id") @db.Uuid
+  santaParticipantId String   @map("santa_participant_id") @db.Uuid
+  childParticipantId String   @map("child_participant_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  game             Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  santaParticipant Participant   @relation("SantaParticipant", fields: [gameId, santaParticipantId], references: [gameId, id], onDelete: Cascade)
+  childParticipant Participant   @relation("ChildParticipant", fields: [gameId, childParticipantId], references: [gameId, id], onDelete: Cascade)
+  contribution     Contribution?
+
+  @@unique([gameId, santaParticipantId], map: "uq_assignments_game_santa")
+  @@unique([gameId, childParticipantId], map: "uq_assignments_game_child")
+  @@unique([gameId, santaParticipantId, childParticipantId], map: "uq_assignments_game_pair")
+  @@unique([gameId, id], map: "uq_assignments_game_id")
+  @@index([gameId], map: "idx_assignments_game_id")
+  @@map("assignments")
+}
+
+model OrnamentDesign {
+  id             String   @id @db.VarChar(64)
+  name           String   @db.VarChar(80)
+  assetPath      String   @map("asset_path") @db.VarChar(255)
+  thumbnailPath  String   @map("thumbnail_path") @db.VarChar(255)
+  description    String   @db.VarChar(240)
+  materialConfig Json     @map("material_config") @db.JsonB
+  active         Boolean  @default(true)
+  sortOrder      Int      @default(0) @map("sort_order")
+
+  contributions Contribution[]
+
+  @@index([active, sortOrder], map: "idx_ornament_designs_active_order")
+  @@map("ornament_designs")
+}
+
+model Contribution {
+  id               String    @id @default(uuid()) @db.Uuid
+  gameId           String    @map("game_id") @db.Uuid
+  assignmentId     String    @unique(map: "uq_contributions_assignment_id") @map("assignment_id") @db.Uuid
+  messageContent   String    @map("message_content") @db.Text
+  alias            String    @db.VarChar(60)
+  ornamentDesignId String?   @map("ornament_design_id") @db.VarChar(64)
+  treeSlotIndex    Int?      @map("tree_slot_index")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  submittedAt      DateTime? @map("submitted_at") @db.Timestamptz(6)
+
+  game           Game            @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  assignment     Assignment      @relation(fields: [gameId, assignmentId], references: [gameId, id], onDelete: Cascade)
+  ornamentDesign OrnamentDesign? @relation(fields: [ornamentDesignId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, assignmentId], map: "uq_contributions_game_assignment")
+  @@index([gameId, submittedAt], map: "idx_contributions_game_submitted")
+  @@map("contributions")
+}
+
+model Administrator {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique(map: "uq_administrators_username") @db.VarChar(64)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions AdminSession[]
+
+  @@map("administrators")
+}
+
+model AdminSession {
+  id              String    @id @default(uuid()) @db.Uuid
+  administratorId String    @map("administrator_id") @db.Uuid
+  tokenHash       String    @unique(map: "uq_admin_sessions_token_hash") @map("token_hash") @db.Char(64)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  administrator Administrator @relation(fields: [administratorId], references: [id], onDelete: Cascade)
+
+  @@index([administratorId], map: "idx_admin_sessions_admin_id")
+  @@index([expiresAt], map: "idx_admin_sessions_expires_at")
+  @@map("admin_sessions")
 }
