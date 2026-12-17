@@ -2,8 +2,8 @@
 
 **Phase:** Phase 1 – Project Foundation  
 **Phase Status:** In Progress  
-**Active Feature:** `F1.3` – Prisma + PostgreSQL Connectivity & Health Endpoint (`feature/database-connection-health`)  
-**Completion Status:** In Progress (`F1.1`–`F1.2` Completed – Approved; `F1.3` Implemented – Awaiting Owner Testing)
+**Active Feature:** `F1.4` – Core Festive Layouts & Shared UI Foundation (`feature/festive-layout-foundation`)  
+**Completion Status:** In Progress (`F1.1`–`F1.3` Completed – Approved; `F1.4` In Progress)
 
 ---
 
@@ -18,8 +18,8 @@ Establish a maintainable, type-safe, cleanly linted and formatted Next.js + Reac
 Derived from `MASTER_BUILD_PROMPT.md` Phase 1 and `MASTER_IMPLEMENTATION_PLAN.md`:
 - **F1.1 (`feature/project-bootstrap`):** Next.js App Router + React + strict TypeScript + Tailwind CSS + ESLint + Prettier + Vitest + luxury Christmas design tokens & locally hosted typography (`Playfair Display`, `Lora`, `Inter`) + `prefers-reduced-motion` support. *(Completed – Approved)*
 - **F1.2 (`feature/env-errors-logging`):** Zod-validated environment configuration, `.env.example`, structured `AppError` hierarchy, API response envelope helpers, redacting logger, injectable UTC `Clock`, and festive Next.js error/404 boundaries. *(Completed – Approved)*
-- **F1.3 (`feature/database-connection-health`):** Prisma + PostgreSQL connectivity and `GET /api/health`. *(Implemented – Awaiting Owner Testing)*
-- **F1.4 (`feature/festive-layout-foundation`):** Reusable festive shell layouts, `LoadingState`, `ErrorState`, `ConfirmationDialog`, and initial `/admin/login` shell. *(Pending F1.3 approval)*
+- **F1.3 (`feature/database-connection-health`):** Prisma + PostgreSQL connectivity and `GET /api/health`. *(Completed – Approved)*
+- **F1.4 (`feature/festive-layout-foundation`):** Reusable festive shell layouts, `LoadingState`, `ErrorState`, `ConfirmationDialog`, and initial `/admin/login` shell. *(In Progress)*
 
 ---
 
@@ -196,10 +196,10 @@ npm run build
 - [x] Live integration tests pass against real PostgreSQL 17.12 (`christmas_wonderland_test`).
 - [x] `.env` and `.pgdata/` are excluded by `.gitignore` and never staged or committed.
 - [x] `typecheck`, `lint`, `format:check`, all 34/34 Vitest tests (including F1.1 & F1.2 regressions), and `next build` pass.
-- [ ] Project Owner manually verifies `F1.3` (`/` and `/api/health`) and grants explicit approval.
+- [x] Project Owner manually verifies `F1.3` (`/` and `/api/health`) and grants explicit approval. (Approved on 2026-12-17)
 
 ---
 
 ## 16. Completion Status
 
-**In Progress (`F1.1`–`F1.2` Completed – Approved; `F1.3` Implemented – Awaiting Owner Testing)**
+**In Progress (`F1.1`–`F1.3` Completed – Approved; `F1.4` In Progress)**
