@@ -2,8 +2,8 @@
 
 **Phase:** Phase 3 – Administrator Authentication and Configuration  
 **Phase Status:** In Progress  
-**Active Feature:** `F3.2` (`feature/admin-game-configuration`) — In Progress (`F3.1` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F3.1` approved & merged; `F3.2` in progress; `F3.3` pending)
+**Active Feature:** `F3.2` (`feature/admin-game-configuration`) — Implemented – Awaiting Owner Testing (`F3.1` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F3.1` approved & merged; `F3.2` implemented & verified; `F3.3` pending)
 
 ---
 
@@ -22,7 +22,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
   - `GET /api/admin/session` returning the active authenticated administrator's username and UTC session expiration (or `401 ADMIN_UNAUTHORIZED` when missing/expired/revoked), with `Cache-Control: no-store`.
   - Dedicated luxury Christmas `/admin/login` UI with show/hide password toggle, accessible error states, and zero public registration/signup links, plus server-side protected `/admin` control center redirecting unauthenticated visitors to `/admin/login`.
   - Secure local CLI bootstrap tool (`npm run admin:bootstrap`) allowing the Project Owner to provision or rotate an administrator password interactively into PostgreSQL without hardcoding or printing credentials.
-- **F3.2 (`feature/admin-game-configuration`):** Dynamic participant limit (`3..100`) and UTC reveal date/time configuration (`POST /api/admin/game/configure` + UI). *(Pending)*
+- **F3.2 (`feature/admin-game-configuration`):**
+  - `POST /api/admin/game/configure` enforcing CSRF origin + active administrator session, Zod payload validation (`participantLimit` integer `3..100`, valid ISO 8601 UTC `revealAt`, valid IANA `adminTimezone`), and Serializable PostgreSQL `FOR UPDATE` row-locked updates.
+  - Transitions `SETUP → REGISTRATION_OPEN`, prevents lowering `participantLimit <= registeredCount` while registration is open (`409 INVALID_PARTICIPANT_LIMIT`), locks `participantLimit` after assignments exist (`409 PARTICIPANT_LIMIT_LOCKED`), and locks configuration once reveal starts (`409 REVEAL_ALREADY_STARTED`).
+  - Luxury Christmas `GameConfiguration` UI on `/admin` with dynamic participant count input + quick presets, IANA timezone selector (auto-detecting browser timezone in `SETUP`), `datetime-local` reveal picker, live local + canonical UTC confirmation preview, and persistence across refreshes. *(Implemented – Awaiting Owner Testing)*
 - **F3.3 (`feature/admin-game-status`):** Aggregate game status API (`GET /api/admin/game`) and shareable participant link UI with strict zero-private-message visibility. *(Pending)*
 
 ---
@@ -43,12 +46,19 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
   - `/admin/login` (`src/app/admin/login/page.tsx`) automatically redirects already-authenticated administrators to `/admin`, otherwise rendering `AdminLogin`.
 - **Zero Hardcoded Credentials (`scripts/bootstrap-admin.ts`):** `npm run admin:bootstrap` prompts for username and masked password (min 12 chars + confirmation), computes Argon2id locally, and upserts directly into `administrators` without echoing secrets.
 
+### F3.2 (Dynamic Game Configuration)
+- **IANA Timezone Engine (`src/lib/time/timezone.ts`):** Zero-dependency ECMA-402 `Intl.DateTimeFormat` validation (`isValidIanaTimeZone`), two-pass DST-safe local wall-clock → canonical UTC ISO conversion (`localDateTimeToUtcIso`), UTC → HTML `datetime-local` round-trip (`utcIsoToLocalDateTimeInput`), and ECMA-402 compliant local confirmation formatting (`formatDateTimeInZone`).
+- **Transactional Configuration Service (`src/services/admin/game-config-service.ts`):** `getAdminGameSummary()` (strict allow-list aggregate queries, zero private participant/assignment/message exposure) and `configureActiveGame()` executing inside `withSerializableRetry` + `lockActiveGameRow` (`SELECT ... FOR UPDATE`) to enforce dynamic bounds (`3..100`), future UTC `revealAt` validation in `SETUP`/`REGISTRATION_OPEN`, state transition `SETUP → REGISTRATION_OPEN`, `INVALID_PARTICIPANT_LIMIT` guard, `PARTICIPANT_LIMIT_LOCKED` post-assignment guard, and `REVEAL_ALREADY_STARTED` post-reveal guard.
+- **Route Handler (`src/app/api/admin/game/configure/route.ts`):** `POST /api/admin/game/configure` enforcing CSRF origin, active admin session, Zod validation, structured logging (`admin.game.configured`), and `Cache-Control: no-store`.
+- **Admin UI (`src/components/admin/GameConfiguration.tsx` & `src/app/admin/page.tsx`):** Server-hydrated configuration card with numeric input (`3..100`), optional quick presets (`3`, `5`, `8`, `12`), IANA timezone switcher preserving the underlying UTC instant, live local + UTC confirmation preview, automatic post-assignment & post-reveal lock states, and `router.refresh()` state sync.
+
 ---
 
 ## 4. Dependencies
 
 - **Phase 2 (`F2.1`–`F2.3`) Approved:** Satisfied (Phase 2 Completion Approved on 2026-12-18; merged on `main` at `37f4eed`).
-- Relies on `administrators` and `admin_sessions` tables from `F2.1`, `@node-rs/argon2` helpers from `F2.2`, and `AppError` / `withApiErrorHandling` / `Clock` from `F1.2`.
+- **Feature `F3.1` Approved:** Satisfied (approved and merged into `main` at `639373b` on 2026-12-18).
+- Relies on `games`, `administrators`, and `admin_sessions` tables from `F2.1`, game state machine & row-locking helpers from `F2.3`, and administrator auth/CSRF guards from `F3.1`.
 
 ---
 
@@ -68,6 +78,12 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
 - Added interactive masked admin provisioning script `scripts/bootstrap-admin.ts` and `"admin:bootstrap"` script in `package.json`.
 - Updated `src/app/page.tsx` header badge (`Phase 3 Administration · Feature F3.1`) and link (`Admin Portal →`).
 - Added 12 new automated tests across unit (`security-primitives.test.ts`), component (`admin-login.test.tsx`), and live PostgreSQL integration (`admin-auth.test.ts`) suites, and aligned existing home/shared component tests (`home-page.test.tsx`, `shared-ui.test.tsx`).
+
+### F3.2
+- Created `src/lib/time/timezone.ts`, `src/services/admin/game-config-service.ts`, `src/app/api/admin/game/configure/route.ts`, and `src/components/admin/GameConfiguration.tsx`.
+- Hydrated `src/app/admin/page.tsx` server-side via `getAdminGameSummary()` and mounted `<GameConfiguration initialGame={gameSummary} />`.
+- Updated `src/app/page.tsx` header badge to `Phase 3 Administration · Feature F3.2`.
+- Added 11 new automated tests across unit (`timezone.test.ts`), component (`game-configuration.test.tsx`), and live PostgreSQL integration (`admin-game-config.test.ts`) suites.
 
 ---
 
@@ -90,6 +106,15 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
 - `docs/phases/PHASE_03_ADMIN_AUTH.md`
 - `docs/test-cases/PHASE_03_TEST_CASES.md`
 
+### F3.2
+- `src/lib/time/timezone.ts`
+- `src/services/admin/game-config-service.ts`
+- `src/app/api/admin/game/configure/route.ts`
+- `src/components/admin/GameConfiguration.tsx`
+- `tests/unit/timezone.test.ts`
+- `tests/components/game-configuration.test.tsx`
+- `tests/integration/admin-game-config.test.ts`
+
 ---
 
 ## 7. Modified Files (F3.1)
@@ -103,6 +128,13 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
 - `DEVELOPMENT_PROGRESS.md`
 - `docs/phases/PHASE_02_DATABASE_BACKEND.md`
 - `docs/test-cases/PHASE_02_TEST_CASES.md`
+
+### F3.2
+- `src/app/admin/page.tsx`
+- `src/app/page.tsx`
+- `docs/phases/PHASE_03_ADMIN_AUTH.md`
+- `docs/test-cases/PHASE_03_TEST_CASES.md`
+- `DEVELOPMENT_PROGRESS.md`
 
 ---
 
@@ -118,12 +150,13 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
 - `POST /api/admin/login` — Validates CSRF origin, Zod payload (`username`, `password`), Argon2id hash, inserts SHA-256 hashed session into `admin_sessions`, sets `HttpOnly` `SameSite=Lax` cookie `cw_admin_session`, returns `{ ok: true, data: { authenticated: true, username, expiresAt } }` (`200 OK`, `Cache-Control: no-store`).
 - `POST /api/admin/logout` — Validates CSRF origin and active session, marks `revoked_at = now` in `admin_sessions`, clears `cw_admin_session` (`Max-Age=0`), returns `{ ok: true, data: { authenticated: false } }` (`200 OK`, `Cache-Control: no-store`).
 - `GET /api/admin/session` — Validates active non-revoked, non-expired session cookie, returns `{ ok: true, data: { authenticated: true, username, expiresAt } }` (`200 OK`, `Cache-Control: no-store`) or `401 ADMIN_UNAUTHORIZED`.
+- `POST /api/admin/game/configure` *(F3.2)* — Validates CSRF origin, active admin session, Zod payload (`participantLimit` `3..100`, ISO UTC `revealAt`, IANA `adminTimezone`), persists configuration inside Serializable `FOR UPDATE` transaction (`SETUP → REGISTRATION_OPEN`), and returns updated `AdminGameSummary` (`200 OK`, `Cache-Control: no-store`).
 
 ---
 
 ## 10. Test Cases
 
-Recorded in [PHASE_03_TEST_CASES.md](../test-cases/PHASE_03_TEST_CASES.md) (`TC-03-01-001` through `TC-03-01-009` for `F3.1`).
+Recorded in [PHASE_03_TEST_CASES.md](../test-cases/PHASE_03_TEST_CASES.md) (`TC-03-01-001`–`TC-03-01-009` for `F3.1`; `TC-03-02-001`–`TC-03-02-008` for `F3.2`).
 
 ---
 
@@ -139,14 +172,20 @@ npm run build
 
 ---
 
-## 12. Test Results (F3.1)
+## 12. Test Results (F3.1 – F3.2)
 
+### F3.1 (Approved 2026-12-18)
+- `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run build`: **Pass**
+- `npm run test`: **Pass** (**19/19 test files, 77/77 tests passed**)
+- Live Built Server Probe (port `3018`): **Pass** (6/6 assertions True)
+
+### F3.2 (Executed 2026-12-18)
 - `npm run format:check`: **Pass** (all matched files cleanly formatted)
 - `npm run typecheck`: **Pass** (0 TypeScript errors)
 - `npm run lint`: **Pass** (0 ESLint errors or warnings)
-- `npm run test`: **Pass** (**19/19 test files, 77/77 tests passed** — 12 new `F3.1` unit/component/live-PostgreSQL integration tests + 65 prior Phase 1 & Phase 2 regression tests)
-- `npm run build`: **Pass** (`prisma generate && next build` compiled `/admin`, `/admin/login`, `/api/admin/login`, `/api/admin/logout`, `/api/admin/session`, `/api/game/status`, `/api/health`, `/` cleanly in 5.3s)
-- Live Built Server Probe (port `3018` against `christmas_wonderland_dev`): **Pass** (6/6 assertions True: unauth `/admin` 307 → `/admin/login`; `/admin/login` HTTP 200 with login form; unauth `/api/admin/session` HTTP 401; cross-origin `POST /api/admin/login` HTTP 403 CSRF rejected; regression `/api/health` HTTP 200 `ok: true`; regression `/api/game/status` HTTP 200 `ok: true`)
+- `npm run test`: **Pass** (**22/22 test files, 88/88 tests passed** — 11 new `F3.2` unit/component/live-PostgreSQL integration tests + 77 prior regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled all 10 routes incl. `/api/admin/game/configure` and `/admin` cleanly in 2.7s)
+- Live Built Server Probe (port `3019` against `christmas_wonderland_dev`): **Pass** (6/6 assertions True: unauth `POST /api/admin/game/configure` HTTP 401; cross-origin `POST` HTTP 403; `GET /api/admin/game/configure` HTTP 405; unauth `/admin` HTTP 307; regression `/api/health` & `/api/game/status` HTTP 200 `ok: true`)
 
 ---
 
@@ -156,11 +195,11 @@ npm run build
 
 ---
 
-## 14. Known Limitations (F3.1)
+## 14. Known Limitations (F3.2)
 
-1. Game configuration (`POST /api/admin/game/configure` + form) and aggregate status (`GET /api/admin/game` + shareable link) are scoped to `F3.2` and `F3.3` respectively and are clearly listed on `/admin` as upcoming Phase 3 features.
-2. Per explicit Project Owner request on 2026-12-18, the `Too many login attempts` lockout was removed from `POST /api/admin/login`; `SlidingWindowRateLimiter` remains available as a tested utility in `src/lib/security/rate-limit.ts` if rate limiting is ever requested on other endpoints in Phase 10.
-3. Local `christmas_wonderland_dev` starts with `0` administrator rows by design so no password is ever hardcoded; running `npm run admin:bootstrap` once sets the Project Owner's chosen local dev password.
+1. Dedicated aggregate progress dashboard (`GET /api/admin/game`) and one-click shareable participant link UI are scoped to the next feature (`F3.3`).
+2. While registration is open (`REGISTRATION_OPEN`) with existing registered participants (`registeredCount > 0`), `F3.2` requires `participantLimit > registeredCount` (`409 INVALID_PARTICIPANT_LIMIT`) to keep DB invariants clean until Phase 4 (`F4.5`) implements the CSPRNG Secret Santa derangement engine.
+3. Per explicit Project Owner request on 2026-12-18, the `Too many login attempts` lockout remains removed from `POST /api/admin/login`.
 
 ---
 
@@ -175,8 +214,17 @@ npm run build
 - [x] All 77/77 Vitest tests, static checks, production build, and live server probes pass.
 - [x] Project Owner tests `F3.1` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
+### F3.2 Acceptance Criteria
+- [x] `POST /api/admin/game/configure` requires valid administrator session (`401`) and same-origin CSRF check (`403`).
+- [x] Participant count is dynamically configurable for any integer `3..100` (zero hardcoded fixed counts) and transitions `SETUP → REGISTRATION_OPEN`.
+- [x] Reveal date/time is accurately converted from any valid IANA timezone (including half-hour offsets & DST zones) and persisted in PostgreSQL as canonical UTC, immediately reflected in `GET /api/game/status`.
+- [x] Invalid limits (`<3`, `>100`, non-integer), past reveal timestamps, and invalid timezones fail with `400 VALIDATION_ERROR`; lowering limit `<= registeredCount` fails with `409 INVALID_PARTICIPANT_LIMIT`; post-assignment limit edits fail with `409 PARTICIPANT_LIMIT_LOCKED`; post-reveal edits fail with `409 REVEAL_ALREADY_STARTED`.
+- [x] `/admin` displays `GameConfiguration` with live local + UTC preview and preserves saved configuration across browser refreshes.
+- [x] All 88/88 Vitest tests, static checks, production build, and live built-server probes pass.
+- [ ] Project Owner tests `F3.2` in the live running application and grants explicit approval.
+
 ---
 
 ## 16. Completion Status
 
-**In Progress** (`F3.1` Implemented – Awaiting Owner Testing; `F3.2` and `F3.3` pending)
+**In Progress** (`F3.1` Approved & Merged; `F3.2` Implemented – Awaiting Owner Testing; `F3.3` Pending)
