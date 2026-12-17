@@ -3,7 +3,7 @@
 **Phase:** Phase 2 – Database and Backend Foundation  
 **Phase Status:** In Progress  
 **Active Feature:** `F2.3` – Core Game State Machine & Public Game Status Service/API (`feature/game-state-engine`)  
-**Completion Status:** In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` In Progress)
+**Completion Status:** In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` Implemented – Awaiting Owner Testing)
 
 ---
 
@@ -18,11 +18,11 @@ Implement the complete normalized PostgreSQL relational schema with database-enf
 Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`, and `MASTER_IMPLEMENTATION_PLAN.md`:
 - **F2.1 (`feature/database-schema-migrations`):** Complete 7-table Prisma schema (`games`, `participants`, `assignments`, `contributions`, `ornament_designs`, `administrators`, `admin_sessions`), `game_status` enum, SQL migrations with defense-in-depth PostgreSQL CHECK constraints, composite cross-game FKs, and partial unique indexes, verified via real PostgreSQL CRUD, constraint, cascade, and rollback integration tests. *(Completed – Approved)*
 - **F2.2 (`feature/database-seed`):** Idempotent seed script upserting 8 luxury ornament designs, ensuring initial `SETUP` game, and securely provisioning the administrator account from env vars. *(Completed – Approved)*
-- **F2.3 (`feature/game-state-engine`):** Game state transition validator, server-UTC derived `effectiveStatus`, transactional row-lock helpers, and live `GET /api/game/status`. *(In Progress)*
+- **F2.3 (`feature/game-state-engine`):** Game state transition validator, server-UTC derived `effectiveStatus`, transactional row-lock helpers, and live `GET /api/game/status`. *(Implemented – Awaiting Owner Testing)*
 
 ---
 
-## 3. Technical Approach (F2.1 & F2.2)
+## 3. Technical Approach (F2.1 – F2.3)
 
 ### F2.1 (Approved)
 
@@ -45,16 +45,22 @@ Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`
 - **Idempotent Seed Runner (`src/lib/db/seed-runner.ts`, `prisma/seed.ts`):** Upserts all 8 ornament designs without duplicating rows, ensures one active `SETUP` game while preserving any existing active game untouched, and upserts an administrator **strictly from `ADMIN_PASSWORD_HASH`** (zero hardcoded credentials).
 - **Test Isolation Hardening (`vitest.config.ts`):** Set `fileParallelism: false` so integration test files targeting `christmas_wonderland_test` execute sequentially without cross-file truncation races.
 
+### F2.3 (Implemented – Awaiting Approval)
+- **Game State Machine (`src/services/game/state-machine.ts`):** Pure transition matrix for all 7 `GameStatus` values (`SETUP` through `RESET`), `assertValidGameTransition()` throwing `ConflictError` on invalid transitions, server-UTC `computeEffectiveGameStatus()` deriving `REVEAL_AVAILABLE` automatically at `revealAt` only after assignments exist, and operation/limit guards (`3..100`).
+- **Transactional Concurrency Primitives (`src/lib/db/transactions.ts`):** `lockActiveGameRow(tx)` executing `SELECT ... FROM games WHERE status <> 'RESET' FOR UPDATE` plus `withSerializableRetry()` with bounded backoff on `P2034` / `40001` serialization conflicts.
+- **Public Game Status Service & API (`src/services/game/game-service.ts`, `src/app/api/game/status/route.ts`):** Strict allow-list aggregate queries returning the exact `API_SPECIFICATION.md` Section 3.1 payload with `Cache-Control: no-store` — physically incapable of returning participant names, assignments, aliases, or private messages.
+
 ---
 
 ## 4. Dependencies
 
 - **Phase 1 (`F1.1`–`F1.4`) Approved:** Satisfied (Phase 1 Completion Approved on 2026-12-17; merged on `main` at `d94dff8`).
 - **Feature `F2.1` Approved:** Satisfied (approved and merged into `main` at commit `bde7eb4`).
+- **Feature `F2.2` Approved:** Satisfied (approved and merged into `main` at commit `c331a11`).
 
 ---
 
-## 5. Implementation Details (F2.1 & F2.2)
+## 5. Implementation Details (F2.1 – F2.3)
 
 ### F2.1
 - Replaced placeholder `prisma/schema.prisma` with the complete 7-model + `GameStatus` schema matching `DATABASE_DESIGN.md`.
@@ -70,9 +76,14 @@ Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`
 - Added `fileParallelism: false` to `vitest.config.ts` to keep shared PostgreSQL test files race-free.
 - Added unit and live PostgreSQL integration tests (`tests/unit/ornament-catalog.test.ts`, `tests/unit/password.test.ts`, `tests/integration/database-seed.test.ts`).
 
+### F2.3
+- Created `src/services/game/state-machine.ts`, `src/lib/db/transactions.ts`, `src/services/game/game-service.ts`, and `src/app/api/game/status/route.ts`.
+- Added a direct `/api/game/status` link on `src/app/page.tsx` and updated `tests/components/home-page.test.tsx`.
+- Added 5 state-machine unit tests (`tests/unit/game-state-machine.test.ts`) and 4 live PostgreSQL privacy/reveal/row-lock/API tests (`tests/integration/game-status-api.test.ts`).
+
 ---
 
-## 6. Created Files (F2.1 & F2.2)
+## 6. Created Files (F2.1 – F2.3)
 
 ### F2.1
 - `prisma/migrations/migration_lock.toml`
@@ -91,13 +102,20 @@ Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`
 - `tests/unit/password.test.ts`
 - `tests/integration/database-seed.test.ts`
 
+### F2.3
+- `src/services/game/state-machine.ts`
+- `src/lib/db/transactions.ts`
+- `src/services/game/game-service.ts`
+- `src/app/api/game/status/route.ts`
+- `tests/unit/game-state-machine.test.ts`
+- `tests/integration/game-status-api.test.ts`
+
 ---
 
-## 7. Modified Files (F2.2)
+## 7. Modified Files (F2.3)
 
-- `package.json` & `package-lock.json`
-- `next.config.ts`
-- `vitest.config.ts`
+- `src/app/page.tsx`
+- `tests/components/home-page.test.tsx`
 - `DEVELOPMENT_PROGRESS.md`
 - `docs/phases/PHASE_02_DATABASE_BACKEND.md`
 - `docs/test-cases/PHASE_02_TEST_CASES.md`
@@ -113,42 +131,41 @@ Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`
 
 ## 9. API Changes
 
-- None in `F2.1` (`GET /api/game/status` is scoped to `F2.3`).
+- Implemented `GET /api/game/status` (`src/app/api/game/status/route.ts`) matching `API_SPECIFICATION.md` Section 3.1 (`200 OK`, `Cache-Control: no-store`, zero private participant/assignment/message exposure).
 
 ---
 
 ## 10. Test Cases
 
-Recorded in [PHASE_02_TEST_CASES.md](../test-cases/PHASE_02_TEST_CASES.md) (`TC-02-01-001`–`011` for F2.1; `TC-02-02-001`–`007` for F2.2).
+Recorded in [PHASE_02_TEST_CASES.md](../test-cases/PHASE_02_TEST_CASES.md) (`TC-02-01-001`–`011` for F2.1; `TC-02-02-001`–`007` for F2.2; `TC-02-03-001`–`007` for F2.3).
 
 ---
 
-## 11. Exact Test Commands (F2.2)
+## 11. Exact Test Commands (F2.3)
 
 ```powershell
 npm run typecheck
 npm run lint
 npm run format:check
 npm run test
-npm run db:seed
 npm run build
 ```
 
 ---
 
-## 12. Test Results (F2.1 & F2.2)
+## 12. Test Results (F2.1 – F2.3)
 
-### F2.1 (Approved)
-- 11/11 checks passed (50/50 Vitest tests incl. live PostgreSQL constraints & rollback).
+### F2.1 & F2.2 (Approved)
+- F2.1: 11/11 checks passed (50/50 Vitest tests).
+- F2.2: 7/7 checks passed (57/57 Vitest tests + double live `npm run db:seed`).
 
-### F2.2 (Executed 2026-12-17)
+### F2.3 (Executed 2026-12-17)
 - `npm run typecheck`: **Pass** (0 errors)
 - `npm run lint`: **Pass** (0 errors, 0 warnings)
-- `npm run format:check`: **Pass** (all matched files cleanly formatted)
-- `npm run test`: **Pass** (**14/14 test files, 57/57 tests passed** — 7 new F2.2 tests + 50 Phase 1/F2.1 regression tests)
-- `npm run admin:hash-password` CLI: **Pass** (verified `$argon2id$v=19$m=65536,t=3,p=1$` output)
-- `npm run db:seed` Run #1 & Run #2 on `christmas_wonderland_dev`: **Pass** (Run #1 created 8 ornaments & 1 `SETUP` game; Run #2 preserved exact same `activeGameId` with `activeGameCreated: false`)
-- `npm run build`: **Pass** (`prisma generate && next build` compiled in 2.6s)
+- `npm run format:check`: **Pass** (all matched files formatted cleanly)
+- `npm run test`: **Pass** (**16/16 test files, 66/66 tests passed** — 9 new F2.3 unit/integration/privacy/row-lock tests + 57 prior regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled `/api/game/status` + all routes cleanly in 5.2s)
+- Live Built Server Probe: **Pass** (`GET /api/game/status` HTTP 200, `Cache-Control: no-store`, seeded `SETUP` game `12e6f974-...`; `POST /api/game/status` HTTP 405; `/` HTTP 200 with link)
 
 ---
 
@@ -158,25 +175,25 @@ npm run build
 
 ---
 
-## 14. Known Limitations (F2.2)
+## 14. Known Limitations (F2.3)
 
-1. `ADMIN_PASSWORD_HASH` in local `.env` is intentionally blank until you generate a password hash with `npm run admin:hash-password` (or before Phase 3 `F3.1` admin login testing), so zero hardcoded admin passwords exist in the repository or dev DB.
-2. Core game-state machine service & `GET /api/game/status` are implemented next in **Feature `F2.3`** (final feature of Phase 2).
-3. Prisma 6 emits a deprecation notice for `package.json#prisma` ahead of Prisma 7; this is non-blocking on Prisma 6.19.3.
+1. All 3 Phase 2 features (`F2.1`–`F2.3`) are now implemented (`F2.1`–`F2.2` approved; `F2.3` awaiting owner testing & approval).
+2. Because administrator configuration activates in Phase 3 (`F3.2`), the live seeded dev game currently reports `status: "SETUP"` with `participantLimit: null` and `revealAt: null`.
+3. Non-blocking Prisma 6 deprecation notice for `package.json#prisma` ahead of Prisma 7 remains.
 
 ---
 
-## 15. Acceptance Criteria (F2.2)
+## 15. Acceptance Criteria (F2.3)
 
-- [x] All 8 luxury ornament designs upserted idempotently with valid PBR `materialConfig`.
-- [x] Initial active `SETUP` game created cleanly when absent and preserved untouched across repeated seed runs.
-- [x] Administrator bootstrap reads strictly from `ADMIN_PASSWORD_HASH` (Argon2id PHC format), never hardcoding credentials; `npm run admin:hash-password` CLI provided.
-- [x] Running `npm run db:seed` twice against live `christmas_wonderland_dev` is 100% idempotent.
-- [x] All 57/57 Vitest tests (including live PostgreSQL seed + schema + health + Phase 1 regressions), `typecheck`, `lint`, `format:check`, and `next build` pass.
-- [x] Project Owner verifies `F2.2` and grants explicit approval. (Approved on 2026-12-17)
+- [x] Game state machine models all 7 `GameStatus` states, rejects invalid transitions with `ConflictError`, and validates `participantLimit` bounds (`3..100`).
+- [x] `computeEffectiveGameStatus()` derives `REVEAL_AVAILABLE` automatically from server UTC time only once assignments exist.
+- [x] `lockActiveGameRow()` (`SELECT ... FOR UPDATE`) and `withSerializableRetry()` verified against live PostgreSQL 17.12.
+- [x] `GET /api/game/status` returns exact `API_SPECIFICATION.md` Section 3.1 contract with `Cache-Control: no-store` and leaks zero participant names, assignments, aliases, or private messages.
+- [x] All 66/66 Vitest tests, static checks, production build, and live server probes pass.
+- [ ] Project Owner verifies `F2.3` (`GET /api/game/status`) and grants explicit approval.
 
 ---
 
 ## 16. Completion Status
 
-**In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` In Progress)**
+**In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` Implemented – Awaiting Owner Testing)**

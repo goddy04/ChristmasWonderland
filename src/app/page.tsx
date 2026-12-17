@@ -22,7 +22,7 @@ export default function HomePage() {
           ✦
         </div>
         <p className="mb-2 text-xs font-semibold tracking-[0.28em] text-gold-shimmer uppercase">
-          Phase 1 Foundation · Feature F1.4
+          Phase 2 Database &amp; Backend Foundation · Feature F2.3
         </p>
         <h1 className="font-christmas-display text-4xl font-bold tracking-tight text-champagne-ivory sm:text-5xl md:text-6xl">
           Christmas Wonderland
@@ -83,12 +83,18 @@ export default function HomePage() {
             <dd className="mt-1 font-medium text-champagne-ivory">
               {runtime.databaseConfigured ? "PostgreSQL Configured" : "Awaiting DATABASE_URL"}
             </dd>
-            <p className="mt-1.5 text-xs">
+            <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
               <Link
                 href="/api/health"
                 className="text-gold-shimmer underline decoration-warm-gold/50 underline-offset-4 transition hover:text-champagne-ivory"
               >
-                Inspect /api/health →
+                /api/health →
+              </Link>
+              <Link
+                href="/api/game/status"
+                className="text-gold-shimmer underline decoration-warm-gold/50 underline-offset-4 transition hover:text-champagne-ivory"
+              >
+                /api/game/status →
               </Link>
             </p>
           </div>
