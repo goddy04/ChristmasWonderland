@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { systemClock } from "@/lib/clock/clock";
 import { getPublicRuntimeSummary } from "@/lib/config/env";
 import { CHRISTMAS_THEME_COLORS, CHRISTMAS_TYPOGRAPHY } from "@/styles/theme";
@@ -18,7 +19,7 @@ export default function HomePage() {
           ✦
         </div>
         <p className="mb-2 text-xs font-semibold tracking-[0.28em] text-gold-shimmer uppercase">
-          Phase 1 Foundation · Feature F1.2
+          Phase 1 Foundation · Feature F1.3
         </p>
         <h1 className="font-christmas-display text-4xl font-bold tracking-tight text-champagne-ivory sm:text-5xl md:text-6xl">
           Christmas Wonderland
@@ -71,9 +72,17 @@ export default function HomePage() {
             <dt className="text-xs tracking-wider text-muted-ivory uppercase">
               Database Connection
             </dt>
-            <dd className="mt-1 font-medium text-muted-ivory">
-              {runtime.databaseConfigured ? "Configured (Ready for F1.3)" : "Pending F1.3 Setup"}
+            <dd className="mt-1 font-medium text-champagne-ivory">
+              {runtime.databaseConfigured ? "PostgreSQL Configured" : "Awaiting DATABASE_URL"}
             </dd>
+            <p className="mt-1.5 text-xs">
+              <Link
+                href="/api/health"
+                className="text-gold-shimmer underline decoration-warm-gold/50 underline-offset-4 transition hover:text-champagne-ivory"
+              >
+                Inspect /api/health →
+              </Link>
+            </p>
           </div>
         </dl>
       </section>
@@ -173,8 +182,8 @@ export default function HomePage() {
             synchronized Christmas reveal directly onto this verified foundation.
           </p>
           <p className="mt-5 border-t border-letter-ink/15 pt-3 text-xs font-medium text-letter-ink/75">
-            Next scheduled feature after approval: F1.3 — Prisma + PostgreSQL Connectivity &amp;
-            Health Endpoint.
+            Next scheduled feature after approval: F1.4 — Core Festive Layouts &amp; Shared UI
+            Foundation.
           </p>
         </article>
       </section>

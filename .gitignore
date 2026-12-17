@@ -27,7 +27,8 @@ test-results/
 blob-report/
 playwright/.cache/
 
-# Database dumps & local SQLite/DB scratch files
+# Database dumps & local PostgreSQL data clusters
+.pgdata/
 *.sql
 *.dump
 *.bak

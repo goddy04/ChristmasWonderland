@@ -1,0 +1,13 @@
+// Prisma Schema — Christmas Wonderland
+// Phase 1 (F1.3): PostgreSQL datasource & Prisma Client connectivity foundation.
+// Full domain entities, constraints, and migrations will be added in Phase 2 (F2.1).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
