@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { FestiveCard } from "@/components/shared/FestiveCard";
+import { FestiveShell } from "@/components/shared/FestiveShell";
+import { FoundationShowcase } from "@/components/shared/FoundationShowcase";
 import { systemClock } from "@/lib/clock/clock";
 import { getPublicRuntimeSummary } from "@/lib/config/env";
 import { CHRISTMAS_THEME_COLORS, CHRISTMAS_TYPOGRAPHY } from "@/styles/theme";
@@ -10,7 +13,7 @@ export default function HomePage() {
   const serverUtcTime = systemClock.nowIso();
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col justify-center px-4 py-12 sm:px-8 sm:py-16">
+    <FestiveShell centered>
       <header className="mb-10 text-center">
         <div
           aria-hidden="true"
@@ -19,22 +22,19 @@ export default function HomePage() {
           ✦
         </div>
         <p className="mb-2 text-xs font-semibold tracking-[0.28em] text-gold-shimmer uppercase">
-          Phase 1 Foundation · Feature F1.3
+          Phase 1 Foundation · Feature F1.4
         </p>
         <h1 className="font-christmas-display text-4xl font-bold tracking-tight text-champagne-ivory sm:text-5xl md:text-6xl">
           Christmas Wonderland
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-ivory sm:text-lg">
-          Application foundation verified with Next.js App Router, strict TypeScript, Tailwind CSS
-          luxury Christmas design tokens, Zod environment validation, structured error handling,
-          secret-redacting logging, and server UTC clock services.
+          Phase 1 foundation complete with Next.js App Router, strict TypeScript, luxury Christmas
+          theme tokens, Zod environment validation, structured error handling, PostgreSQL health
+          connectivity, and reusable festive UI shells.
         </p>
       </header>
 
-      <section
-        aria-labelledby="runtime-foundation-heading"
-        className="wonderland-glass mb-8 rounded-2xl p-6 sm:p-8"
-      >
+      <FestiveCard as="section" ariaLabelledBy="runtime-foundation-heading" className="mb-8">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-warm-gold/20 pb-4">
           <h2
             id="runtime-foundation-heading"
@@ -42,9 +42,17 @@ export default function HomePage() {
           >
             Server Infrastructure Foundation
           </h2>
-          <span className="rounded-full border border-warm-gold/40 bg-emerald-velvet px-3 py-1 text-xs font-medium tracking-wide text-champagne-ivory">
-            Config Validated
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/admin/login"
+              className="rounded-full border border-warm-gold/40 bg-midnight-pine/75 px-3 py-1 text-xs font-medium text-gold-shimmer transition hover:border-warm-gold hover:text-champagne-ivory"
+            >
+              Admin Portal Shell →
+            </Link>
+            <span className="rounded-full border border-warm-gold/40 bg-emerald-velvet px-3 py-1 text-xs font-medium tracking-wide text-champagne-ivory">
+              Config Validated
+            </span>
+          </div>
         </div>
 
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -85,12 +93,11 @@ export default function HomePage() {
             </p>
           </div>
         </dl>
-      </section>
+      </FestiveCard>
 
-      <section
-        aria-labelledby="palette-heading"
-        className="wonderland-glass mb-8 rounded-2xl p-6 sm:p-8"
-      >
+      <FoundationShowcase />
+
+      <FestiveCard as="section" ariaLabelledBy="palette-heading" className="mb-8">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-warm-gold/20 pb-4">
           <h2
             id="palette-heading"
@@ -122,13 +129,13 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-      </section>
+      </FestiveCard>
 
       <section
         aria-labelledby="typography-heading"
         className="grid grid-cols-1 gap-6 md:grid-cols-2"
       >
-        <div className="wonderland-glass rounded-2xl p-6 sm:p-7">
+        <FestiveCard className="sm:p-7">
           <h2
             id="typography-heading"
             className="font-christmas-display mb-4 text-2xl font-semibold text-gold-shimmer"
@@ -161,11 +168,13 @@ export default function HomePage() {
               </dd>
             </div>
           </dl>
-        </div>
+        </FestiveCard>
 
-        <article
-          aria-labelledby="letter-preview-heading"
-          className="rounded-2xl border border-warm-gold/50 bg-letter-parchment p-6 text-letter-ink shadow-[0_20px_50px_rgba(0,0,0,0.4)] sm:p-7"
+        <FestiveCard
+          as="article"
+          variant="parchment"
+          ariaLabelledBy="letter-preview-heading"
+          className="sm:p-7"
         >
           <p className="text-xs font-semibold tracking-[0.2em] text-christmas-crimson uppercase">
             Letter Surface Token Preview
@@ -177,16 +186,16 @@ export default function HomePage() {
             Warm Parchment Readability
           </h2>
           <p className="font-christmas-letter mt-3 text-base leading-relaxed text-letter-ink">
-            Upcoming phases will layer PostgreSQL persistence, secure administrator configuration,
-            Secret Santa derangements, guided letter writing, luxury 3D ornaments, and the
-            synchronized Christmas reveal directly onto this verified foundation.
+            Upcoming phases will layer PostgreSQL schema &amp; game state services (Phase 2), secure
+            administrator authentication &amp; configuration (Phase 3), Secret Santa registration
+            &amp; derangements (Phase 4), guided letter writing &amp; ornaments (Phase 5), the
+            shared 3D Christmas tree (Phase 6), and the magical reveal (Phase 8).
           </p>
           <p className="mt-5 border-t border-letter-ink/15 pt-3 text-xs font-medium text-letter-ink/75">
-            Next scheduled feature after approval: F1.4 — Core Festive Layouts &amp; Shared UI
-            Foundation.
+            Final feature of Phase 1 Foundation — ready for Phase 1 review and Phase 2 approval.
           </p>
-        </article>
+        </FestiveCard>
       </section>
-    </main>
+    </FestiveShell>
   );
 }

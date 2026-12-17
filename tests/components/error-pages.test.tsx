@@ -27,7 +27,7 @@ describe("Branded Christmas error & 404 pages", () => {
     render(<GlobalErrorPage error={secretError} reset={reset} />);
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(screen.getByText(/Reference ID: ERR-DIGEST-42/i)).toBeInTheDocument();
+    expect(screen.getByText(/Error Code: ERR-DIGEST-42/i)).toBeInTheDocument();
     expect(screen.queryByText(/INTERNAL SQL FAILURE/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/secret/i)).not.toBeInTheDocument();
 
