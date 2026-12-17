@@ -2,8 +2,8 @@
 
 **Phase:** Phase 1 – Project Foundation  
 **Phase Status:** In Progress  
-**Active Feature:** `F1.1` – Next.js + TypeScript + Tailwind + Linting Bootstrap (`feature/project-bootstrap`)  
-**Completion Status:** In Progress (`F1.1` Implemented – Awaiting Owner Testing)
+**Active Feature:** `F1.2` – Environment Configuration, Structured Error Handling & Logging (`feature/env-errors-logging`)  
+**Completion Status:** In Progress (`F1.1` Completed – Approved; `F1.2` In Progress)
 
 ---
 
@@ -142,10 +142,10 @@ Executed on 2026-12-17 (full records in [PHASE_01_TEST_CASES.md](../test-cases/P
 - [x] `npm run test` (Vitest unit + component tests) passes 100%.
 - [x] `npm run build` succeeds cleanly (Next.js production build).
 - [x] Live server serves `/` with HTTP 200, disabled `X-Powered-By`, and zero server errors; unknown routes return clean 404.
-- [ ] Project Owner manually verifies `http://localhost:3000` and grants explicit approval for `F1.1`.
+- [x] Project Owner manually verifies `http://localhost:3000` and grants explicit approval for `F1.1`. (Approved on 2026-12-17)
 
 ---
 
 ## 16. Completion Status
 
-**In Progress (`F1.1` Implemented – Awaiting Owner Testing)**
+**In Progress (`F1.1` Completed – Approved; `F1.2` In Progress)**
