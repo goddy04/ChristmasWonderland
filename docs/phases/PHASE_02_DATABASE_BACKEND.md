@@ -2,8 +2,8 @@
 
 **Phase:** Phase 2 – Database and Backend Foundation  
 **Phase Status:** In Progress  
-**Active Feature:** `F2.1` – Complete Prisma Schema, SQL Constraints & Migrations (`feature/database-schema-migrations`)  
-**Completion Status:** In Progress (`F2.1` Implemented – Awaiting Owner Testing)
+**Active Feature:** `F2.2` – Idempotent Database Seed (`feature/database-seed`)  
+**Completion Status:** In Progress (`F2.1` Completed – Approved; `F2.2` In Progress)
 
 ---
 
@@ -16,8 +16,8 @@ Implement the complete normalized PostgreSQL relational schema with database-enf
 ## 2. Requirements
 
 Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`, and `MASTER_IMPLEMENTATION_PLAN.md`:
-- **F2.1 (`feature/database-schema-migrations`):** Complete 7-table Prisma schema (`games`, `participants`, `assignments`, `contributions`, `ornament_designs`, `administrators`, `admin_sessions`), `game_status` enum, SQL migrations with defense-in-depth PostgreSQL CHECK constraints, composite cross-game FKs, and partial unique indexes, verified via real PostgreSQL CRUD, constraint, cascade, and rollback integration tests. *(Implemented – Awaiting Owner Testing)*
-- **F2.2 (`feature/database-seed`):** Idempotent seed script upserting 8 luxury ornament designs, ensuring initial `SETUP` game, and securely provisioning the administrator account from env vars. *(Pending F2.1 approval)*
+- **F2.1 (`feature/database-schema-migrations`):** Complete 7-table Prisma schema (`games`, `participants`, `assignments`, `contributions`, `ornament_designs`, `administrators`, `admin_sessions`), `game_status` enum, SQL migrations with defense-in-depth PostgreSQL CHECK constraints, composite cross-game FKs, and partial unique indexes, verified via real PostgreSQL CRUD, constraint, cascade, and rollback integration tests. *(Completed – Approved)*
+- **F2.2 (`feature/database-seed`):** Idempotent seed script upserting 8 luxury ornament designs, ensuring initial `SETUP` game, and securely provisioning the administrator account from env vars. *(In Progress)*
 - **F2.3 (`feature/game-state-engine`):** Game state transition validator, server-UTC derived `effectiveStatus`, transactional row-lock helpers, and live `GET /api/game/status`. *(Pending F2.2 approval)*
 
 ---
@@ -144,10 +144,10 @@ Executed on 2026-12-17 against live PostgreSQL 17.12:
 - [x] Migrations deploy cleanly to both `christmas_wonderland_dev` and `christmas_wonderland_test`.
 - [x] Real PostgreSQL integration tests verify CRUD, unique normalized names, non-self assignment rejection, 1-to-1 assignment uniqueness, single-active-game enforcement, participant-limit bounds, contribution completeness & slot uniqueness, `ON DELETE RESTRICT` on ornaments, cascade deletion, and atomic transaction rollback.
 - [x] All 50/50 Vitest tests, static checks, and production build pass.
-- [ ] Project Owner verifies `F2.1` and grants explicit approval.
+- [x] Project Owner verifies `F2.1` and grants explicit approval. (Approved on 2026-12-17)
 
 ---
 
 ## 16. Completion Status
 
-**In Progress (`F2.1` Implemented – Awaiting Owner Testing)**
+**In Progress (`F2.1` Completed – Approved; `F2.2` In Progress)**
