@@ -1,7 +1,7 @@
 # PHASE_02_TEST_CASES.md — Database and Backend Foundation Test Cases
 
 **Phase:** Phase 2 – Database and Backend Foundation  
-**Feature Scope:** `F2.1`–`F2.2` (Completed – Approved), `F2.3` – Core Game State Machine & Public Game Status Service/API (`Implemented – Awaiting Owner Testing`)  
+**Feature Scope:** `F2.1`–`F2.3` (All `Completed – Approved`; Phase 2 Integration Verification Passed — Awaiting Phase 2 Approval)  
 **Execution Environment:** Local PostgreSQL 17.12 (`127.0.0.1:5433`, `christmas_wonderland_dev` & `christmas_wonderland_test`), Node.js v22.14.0  
 **Execution Date:** 2026-12-17
 

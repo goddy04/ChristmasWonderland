@@ -1,9 +1,9 @@
 # PHASE_02_DATABASE_BACKEND.md — Database and Backend Foundation
 
 **Phase:** Phase 2 – Database and Backend Foundation  
-**Phase Status:** In Progress  
-**Active Feature:** `F2.3` – Core Game State Machine & Public Game Status Service/API (`feature/game-state-engine`)  
-**Completion Status:** In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` Implemented – Awaiting Owner Testing)
+**Phase Status:** Implemented – Awaiting Approval  
+**Active Feature:** All Phase 2 features (`F2.1`–`F2.3`) Completed – Approved; awaiting explicit Phase 2 approval  
+**Completion Status:** Implemented – Awaiting Approval
 
 ---
 
@@ -18,7 +18,7 @@ Implement the complete normalized PostgreSQL relational schema with database-enf
 Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`, and `MASTER_IMPLEMENTATION_PLAN.md`:
 - **F2.1 (`feature/database-schema-migrations`):** Complete 7-table Prisma schema (`games`, `participants`, `assignments`, `contributions`, `ornament_designs`, `administrators`, `admin_sessions`), `game_status` enum, SQL migrations with defense-in-depth PostgreSQL CHECK constraints, composite cross-game FKs, and partial unique indexes, verified via real PostgreSQL CRUD, constraint, cascade, and rollback integration tests. *(Completed – Approved)*
 - **F2.2 (`feature/database-seed`):** Idempotent seed script upserting 8 luxury ornament designs, ensuring initial `SETUP` game, and securely provisioning the administrator account from env vars. *(Completed – Approved)*
-- **F2.3 (`feature/game-state-engine`):** Game state transition validator, server-UTC derived `effectiveStatus`, transactional row-lock helpers, and live `GET /api/game/status`. *(Implemented – Awaiting Owner Testing)*
+- **F2.3 (`feature/game-state-engine`):** Game state transition validator, server-UTC derived `effectiveStatus`, transactional row-lock helpers, and live `GET /api/game/status`. *(Completed – Approved)*
 
 ---
 
@@ -45,7 +45,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Section 11 & Phase 2, `DATABASE_DESIGN.md`
 - **Idempotent Seed Runner (`src/lib/db/seed-runner.ts`, `prisma/seed.ts`):** Upserts all 8 ornament designs without duplicating rows, ensures one active `SETUP` game while preserving any existing active game untouched, and upserts an administrator **strictly from `ADMIN_PASSWORD_HASH`** (zero hardcoded credentials).
 - **Test Isolation Hardening (`vitest.config.ts`):** Set `fileParallelism: false` so integration test files targeting `christmas_wonderland_test` execute sequentially without cross-file truncation races.
 
-### F2.3 (Implemented – Awaiting Approval)
+### F2.3 (Approved)
 - **Game State Machine (`src/services/game/state-machine.ts`):** Pure transition matrix for all 7 `GameStatus` values (`SETUP` through `RESET`), `assertValidGameTransition()` throwing `ConflictError` on invalid transitions, server-UTC `computeEffectiveGameStatus()` deriving `REVEAL_AVAILABLE` automatically at `revealAt` only after assignments exist, and operation/limit guards (`3..100`).
 - **Transactional Concurrency Primitives (`src/lib/db/transactions.ts`):** `lockActiveGameRow(tx)` executing `SELECT ... FROM games WHERE status <> 'RESET' FOR UPDATE` plus `withSerializableRetry()` with bounded backoff on `P2034` / `40001` serialization conflicts.
 - **Public Game Status Service & API (`src/services/game/game-service.ts`, `src/app/api/game/status/route.ts`):** Strict allow-list aggregate queries returning the exact `API_SPECIFICATION.md` Section 3.1 payload with `Cache-Control: no-store` — physically incapable of returning participant names, assignments, aliases, or private messages.
@@ -190,10 +190,12 @@ npm run build
 - [x] `lockActiveGameRow()` (`SELECT ... FOR UPDATE`) and `withSerializableRetry()` verified against live PostgreSQL 17.12.
 - [x] `GET /api/game/status` returns exact `API_SPECIFICATION.md` Section 3.1 contract with `Cache-Control: no-store` and leaks zero participant names, assignments, aliases, or private messages.
 - [x] All 66/66 Vitest tests, static checks, production build, and live server probes pass.
-- [ ] Project Owner verifies `F2.3` (`GET /api/game/status`) and grants explicit approval.
+- [x] Project Owner verifies `F2.3` (`GET /api/game/status`) and grants explicit approval. (Approved on 2026-12-18)
+- [x] Phase 2 integration verification (`db:validate`, `db:migrate:status`, `typecheck`, `lint`, `format:check`, all 66/66 Vitest tests incl. live PostgreSQL 17.12 schema/seed/privacy/row-locks, and production `build`) passed 100%.
+- [ ] Explicit Phase 2 completion approval granted by Project Owner before starting Phase 3.
 
 ---
 
 ## 16. Completion Status
 
-**In Progress (`F2.1`–`F2.2` Completed – Approved; `F2.3` Implemented – Awaiting Owner Testing)**
+**Implemented – Awaiting Approval** (All features `F2.1`–`F2.3` individually `Completed – Approved`; awaiting explicit Phase-level approval per `PROCEDURE.md` Section 6)
