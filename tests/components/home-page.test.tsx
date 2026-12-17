@@ -25,9 +25,13 @@ describe("HomePage (Phase 1 Foundation)", () => {
       expect(screen.getByText(token.hex)).toBeInTheDocument();
     }
 
-    expect(screen.getByRole("link", { name: /Inspect \/api\/health/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /\/api\/health/i })).toHaveAttribute(
       "href",
       "/api/health"
+    );
+    expect(screen.getByRole("link", { name: /\/api\/game\/status/i })).toHaveAttribute(
+      "href",
+      "/api/game/status"
     );
     expect(screen.getByRole("link", { name: /Admin Portal Shell/i })).toHaveAttribute(
       "href",
