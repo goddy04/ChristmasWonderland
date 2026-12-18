@@ -1,11 +1,32 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import HomePage from "@/app/page";
-import { CHRISTMAS_THEME_COLORS } from "@/styles/theme";
+import * as gameService from "@/services/game/game-service";
 
-describe("HomePage (Phase 1 Foundation)", () => {
-  it("renders the Christmas Wonderland primary heading, main landmark, and skip link", () => {
-    render(<HomePage />);
+describe("HomePage (Participant Wonderland Landing — Phase 4 F4.1)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders main landmark, skip link, Christmas Wonderland heading, NameRegistration, and utility links", async () => {
+    vi.spyOn(gameService, "getPublicGameStatus").mockResolvedValueOnce({
+      gameId: "44444444-4444-4444-8444-444444444444",
+      status: "REGISTRATION_OPEN",
+      effectiveStatus: "REGISTRATION_OPEN",
+      participantCount: 1,
+      participantLimit: 5,
+      revealAt: "2026-12-25T13:00:00.000Z",
+      isRevealAvailable: false,
+      completedContributionsCount: 0,
+      serverTime: "2026-12-20T12:00:00.000Z",
+      ornamentsSummary: {
+        totalPlaced: 0,
+        totalExpected: 5,
+      },
+    });
+
+    const page = await HomePage();
+    render(page);
 
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Skip to main content/i })).toHaveAttribute(
@@ -15,40 +36,19 @@ describe("HomePage (Phase 1 Foundation)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /Christmas Wonderland/i })
     ).toBeInTheDocument();
-  });
+    expect(screen.getByLabelText(/Your Name/i)).toBeInTheDocument();
 
-  it("renders all luxury Christmas visual color tokens and working foundation links", () => {
-    render(<HomePage />);
-
-    for (const token of CHRISTMAS_THEME_COLORS) {
-      expect(screen.getByText(token.name)).toBeInTheDocument();
-      expect(screen.getByText(token.hex)).toBeInTheDocument();
-    }
-
-    expect(screen.getByRole("link", { name: /\/api\/health/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Admin Portal/i })).toHaveAttribute(
       "href",
-      "/api/health"
+      "/admin/login"
     );
     expect(screen.getByRole("link", { name: /\/api\/game\/status/i })).toHaveAttribute(
       "href",
       "/api/game/status"
     );
-    expect(screen.getByRole("link", { name: /Admin Portal/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /\/api\/health/i })).toHaveAttribute(
       "href",
-      "/admin/login"
+      "/api/health"
     );
-  });
-
-  it("provides functional shared UI preview controls (zero non-functional decorative buttons)", () => {
-    render(<HomePage />);
-
-    fireEvent.click(screen.getByRole("button", { name: /Preview LoadingState/i }));
-    expect(screen.getByRole("status")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Preview ErrorState/i }));
-    expect(screen.getByRole("alert")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Recover State/i }));
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
