@@ -1,7 +1,7 @@
 # PHASE_04_TEST_CASES.md — Participant Registration and Secret Santa Engine Test Cases
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Feature Scope:** `F4.1`–`F4.4` (`Completed – Approved`), `F4.5` (`Implemented – Awaiting Owner Testing`), `F4.6`–`F4.8` (`Pending`)  
+**Feature Scope:** `F4.1`–`F4.5` (`Completed – Approved`), `F4.6` (`Implemented – Awaiting Owner Testing`), `F4.7`–`F4.8` (`Pending`)  
 **Execution Environment:** Local PostgreSQL 17.12 (`127.0.0.1:5433`, `christmas_wonderland_dev` & `christmas_wonderland_test`), Node.js v22.14.0  
 **Execution Date:** 2026-12-18
 
@@ -64,3 +64,14 @@
 | `TC-04-05-002` | F4.5 | Statistical uniformity & randomness proof: verify 4,500 CSPRNG trials for `N=4` cover all `!4 = 9` exact derangements (both 6 4-cycles & 3 disjoint 2+2 cycles) passing chi-squared test, and 10 runs for `N=10` produce distinct permutations | `src/services/assignments/derangement.ts` created | Run `tests/unit/derangement.test.ts` Tests #3 & #4 | All 9 derangements observed (`>350` each on 2+2 cycles), chi-squared `<35`, `>=8/10` distinct `N=10` runs | Passed cleanly in 23ms | Pass | 2026-12-18 |
 | `TC-04-05-003` | F4.5 | Atomic PostgreSQL persistence & privacy across `N=3, 5, 12` and non-determinism on `N=8`: verify 0 rows before N-th slot, exact `N` non-self bijective rows on N-th slot, `identify` shows `hasAssignment: true` without child leaks, public/admin APIs leak 0 pairings, and 4 independent `N=8` runs yield distinct sets | Live PostgreSQL 17.12 `christmas_wonderland_test` | Execute `tests/integration/secret-santa-derangement.test.ts` | Exact `N` valid assignments persisted atomically for `N=3, 5, 12`; zero leaks; `>=3/4` distinct `N=8` runs | Passed cleanly against live PostgreSQL 17.12 | Pass | 2026-12-18 |
 | `TC-04-05-004` | F4.5 | Full static check, build & regression suite: verify `format:check`, `typecheck`, `lint`, `npm run build`, and all 120 Vitest tests (6 new `F4.5` + 114 regression tests) pass cleanly | Full codebase + live PostgreSQL 17.12 | Run `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` | 0 errors; 34/34 test files, 120/120 tests pass; `next build` green | All static checks green; 34/34 files, 120/120 tests passed; `next build` compiled in 2.7s | Pass | 2026-12-18 |
+
+---
+
+## Detailed Test Case Records — Feature F4.6
+
+| Test ID | Feature ID | Test Objective | Prerequisites | Test Steps | Expected Result | Actual Result | Execution Status | Execution Date |
+|---|---|---|---|---|---|---|---|---|
+| `TC-04-06-001` | F4.6 | Property stress validation: verify 1,040 generated derangements across sizes `3, 4, 5, 6, 10, 25, 50, 100` pass `validateSecretSantaAssignments` and `assertValidSecretSantaAssignments` with 0 failures | `src/services/assignments/validator.ts` created | Run `tests/unit/assignment-validator.test.ts` Test #1 | 1,040/1,040 runs valid with 0 self-assignments and exact 1-to-1 bijection | Passed cleanly (1,040/1,040 valid in 67ms) | Pass | 2026-12-18 |
+| `TC-04-06-002` | F4.6 | Adversarial violation detection: verify validator detects self-assignment, duplicate Santa, duplicate Child, missing Santa/Child, count mismatch, foreign IDs, insufficient count, and duplicate input IDs | `src/services/assignments/validator.ts` created | Run `tests/unit/assignment-validator.test.ts` Test #2 | All 10 violation codes caught and `assertValidSecretSantaAssignments` throws non-exposed 500 error | Passed cleanly | Pass | 2026-12-18 |
+| `TC-04-06-003` | F4.6 | Defense-in-depth PostgreSQL constraints & 10-game multi-size stress: verify direct DB rejection of `chk_assignments_no_self`, `P2003` cross-game FK, `uq_assignments_game_santa` (`P2002`), `uq_assignments_game_child` (`P2002`), plus 10 consecutive full games (`N=3..15`) passing `assertValidSecretSantaAssignments` | Live PostgreSQL 17.12 `christmas_wonderland_test` | Execute `tests/integration/assignment-invariants.test.ts` | All 4 DB constraints enforce independently; all 10 live games (`N=3..15`) persist strictly valid bijections | Passed cleanly against live PostgreSQL 17.12 | Pass | 2026-12-18 |
+| `TC-04-06-004` | F4.6 | Full static check, build & regression suite: verify `format:check`, `typecheck`, `lint`, `npm run build`, and all 124 Vitest tests (4 new `F4.6` + 120 regression tests) pass cleanly | Full codebase + live PostgreSQL 17.12 | Run `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` | 0 errors; 36/36 test files, 124/124 tests pass; `next build` green | All static checks green; 36/36 files, 124/124 tests passed; `next build` compiled in 2.6s | Pass | 2026-12-18 |
