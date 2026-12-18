@@ -1,0 +1,16 @@
+# PHASE_05_TEST_CASES.md — Christmas Message & Ornament Workflows Test Matrix
+
+| Test ID | Feature | Scenario | Expected Result | Automated Test | Status |
+|---|---|---|---|---|---|
+| TC-05-01-001 | F5.1 | Message & alias length boundaries, CRLF normalization, null-byte removal | Valid inputs trimmed/normalized; empty or oversized rejected with `400 VALIDATION_ERROR` | `tests/unit/contribution-validation.test.ts` | Pass |
+| TC-05-01-002 | F5.1 | Save and reload outgoing draft via `POST /api/contributions` & `GET /api/contributions/me` | Draft persists; `GET /api/contributions/me` returns ONLY outgoing gift, NEVER incoming gift written for requester | `tests/integration/christmas-message-editor.test.ts` | Pass |
+| TC-05-01-003 | F5.1 | Duplicate `POST /api/contributions` and pre-assignment / post-reveal creation | Blocked with `409 CONTRIBUTION_ALREADY_EXISTS`, `409 ASSIGNMENTS_NOT_READY`, `409 REVEAL_ALREADY_STARTED` | `tests/integration/christmas-message-editor.test.ts` | Pass |
+| TC-05-01-004 | F5.1 | `MessageEditor` prompts, XSS-safe parchment preview, and draft save UX | Prompt appends cleanly, `<script>` text rendered safely without execution, draft saves | `tests/components/message-editor.test.tsx` | Pass |
+| TC-05-02-001 | F5.2 | `PATCH /api/contributions` draft update, submission transition, and post-submit ornament swap | Preserves `treeSlotIndex` & `submittedAt`; blocks unsubmitting (`400`) and clearing ornament (`400`) | `tests/integration/message-editing-restrictions.test.ts` | Pass |
+| TC-05-02-002 | F5.2 | Ownership isolation and missing contribution handling | Participant cannot alter another participant's contribution; missing returns `404 CONTRIBUTION_NOT_FOUND` | `tests/integration/message-editing-restrictions.test.ts` | Pass |
+| TC-05-02-003 | F5.2 | Exact server-UTC `revealAt` edit lock (`T-1s` vs `T=0`) | Succeeds at `T-1s`; rejected at `T=0` with `409 REVEAL_ALREADY_STARTED` and DB untouched | `tests/integration/message-editing-restrictions.test.ts` | Pass |
+| TC-05-03-001 | F5.3 | `GET /api/ornaments/designs` returns all 8 seeded luxury designs sorted by `sortOrder` | 8 active designs with valid PBR `materialConfig`; invalid design rejected `404 ORNAMENT_DESIGN_NOT_FOUND` | `tests/integration/ornament-catalogue-selection.test.ts` | Pass |
+| TC-05-03-002 | F5.3 | Concurrent duplicate ornament design selection by 5 participants | All 5 succeed using same design with strictly unique `treeSlotIndex` (`0..4`) | `tests/integration/ornament-catalogue-selection.test.ts` | Pass |
+| TC-05-03-003 | F5.3 | `OrnamentSelector` renders 8 designs, displays recipient nameplate only, hangs ornament | Shows `For Clara`, never shows author name, submits `PATCH` cleanly | `tests/components/ornament-selector.test.tsx` | Pass |
+| TC-05-04-001 | F5.4 | `GET /api/tree/ornaments` excludes drafts and omits private fields pre- and post-reveal | Drafts excluded; zero `messageContent`, `alias`, `santaParticipantId`, or `assignmentId` in response | `tests/integration/public-tree-ornaments.test.ts` | Pass |
+| TC-05-04-002 | F5.4 | Game status progression across submissions | `ASSIGNMENTS_GENERATED → CONTRIBUTIONS_IN_PROGRESS → READY_FOR_REVEAL → REVEAL_AVAILABLE` | `tests/integration/public-tree-ornaments.test.ts` | Pass |
