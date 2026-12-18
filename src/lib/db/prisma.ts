@@ -29,10 +29,8 @@ export function getPrismaClient(): PrismaClient {
 
   const client = createPrismaClientForUrl(databaseUrl);
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.christmasWonderlandPrisma = client;
-    globalForPrisma.christmasWonderlandPrismaUrl = databaseUrl;
-  }
+  globalForPrisma.christmasWonderlandPrisma = client;
+  globalForPrisma.christmasWonderlandPrismaUrl = databaseUrl;
 
   return client;
 }
