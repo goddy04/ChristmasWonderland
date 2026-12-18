@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { NameRegistration } from "@/components/participants/NameRegistration";
 import { ChristmasWorld } from "@/components/tree/ChristmasWorld";
+import { JourneyStepper } from "@/components/wonderland/JourneyStepper";
 import { useTreeSync } from "@/hooks/useTreeSync";
 import {
   clearStoredParticipantSession,
@@ -24,6 +25,7 @@ export function WonderlandExperience({
   const [participantSession, setParticipantSession] = useState<StoredParticipantSession | null>(
     null
   );
+  const [hasPlacedContribution, setHasPlacedContribution] = useState(false);
   const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [selectedOrnamentNotice, setSelectedOrnamentNotice] = useState<string | null>(null);
 
@@ -117,8 +119,19 @@ export function WonderlandExperience({
         </div>
       )}
 
+      {/* Holiday Progress Stepper */}
+      <JourneyStepper
+        effectiveStatus={gameStatus.effectiveStatus}
+        isRegistered={participantSession !== null}
+        hasPlacedOwnContribution={hasPlacedContribution}
+      />
+
       {/* Persistent Shared 3D Christmas Tree Centerpiece */}
-      <section aria-label="Shared Christmas Wonderland Tree" className="relative">
+      <section
+        id="christmas-tree-stage"
+        aria-label="Shared Christmas Wonderland Tree"
+        className="relative"
+      >
         <ChristmasWorld
           ornaments={ornaments}
           participantLimit={gameStatus.participantLimit}
@@ -154,7 +167,10 @@ export function WonderlandExperience({
         externalStatus={gameStatus}
         disableInternalPolling
         onSessionChange={setParticipantSession}
-        onOrnamentPlaced={() => void refreshNow()}
+        onOrnamentPlaced={() => {
+          setHasPlacedContribution(true);
+          void refreshNow();
+        }}
         onGameDataUpdated={() => void refreshNow()}
       />
     </div>
