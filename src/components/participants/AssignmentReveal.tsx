@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { MessageEditor } from "@/components/contributions/MessageEditor";
+import { OrnamentSelector } from "@/components/ornaments/OrnamentSelector";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingState } from "@/components/shared/LoadingState";
 import {
@@ -9,6 +10,7 @@ import {
   PARTICIPANT_IDENTITY_HEADER,
 } from "@/lib/participants/identity-header";
 import type { PrivateAssignmentResponse } from "@/services/assignments/assignment-service";
+import type { OutgoingContributionSummary } from "@/services/contributions/contribution-service";
 
 interface AssignmentApiResponse {
   readonly ok: boolean;
@@ -22,6 +24,7 @@ interface AssignmentApiResponse {
 export interface AssignmentRevealProps {
   readonly participantName: string;
   readonly onSessionInvalid?: () => void;
+  readonly onOrnamentPlaced?: () => void;
 }
 
 function formatContributionBadge(status: PrivateAssignmentResponse["contributionStatus"]): string {
@@ -35,11 +38,18 @@ function formatContributionBadge(status: PrivateAssignmentResponse["contribution
   }
 }
 
-export function AssignmentReveal({ participantName, onSessionInvalid }: AssignmentRevealProps) {
+export function AssignmentReveal({
+  participantName,
+  onSessionInvalid,
+  onOrnamentPlaced,
+}: AssignmentRevealProps) {
   const [assignment, setAssignment] = useState<PrivateAssignmentResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRevealed, setIsRevealed] = useState(false);
-  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [activeStep, setActiveStep] = useState<"none" | "letter" | "ornament">("none");
+  const [savedContribution, setSavedContribution] = useState<OutgoingContributionSummary | null>(
+    null
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadAssignment = useCallback(async () => {
@@ -78,7 +88,8 @@ export function AssignmentReveal({ participantName, onSessionInvalid }: Assignme
 
   useEffect(() => {
     setIsRevealed(false);
-    setIsEditorOpen(false);
+    setActiveStep("none");
+    setSavedContribution(null);
     void loadAssignment();
   }, [loadAssignment]);
 
@@ -173,21 +184,35 @@ export function AssignmentReveal({ participantName, onSessionInvalid }: Assignme
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3 border-t border-letter-ink/15 pt-4">
             <button
               type="button"
-              onClick={() => setIsEditorOpen((prev) => !prev)}
+              onClick={() => setActiveStep((prev) => (prev === "letter" ? "none" : "letter"))}
               className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-warm-gold/75 bg-christmas-crimson px-5 py-2 text-xs font-semibold text-champagne-ivory shadow transition hover:bg-crimson-glow"
             >
-              {isEditorOpen
+              {activeStep === "letter"
                 ? "Close Letter Desk"
                 : assignment.contributionStatus === "NOT_STARTED"
                   ? "Write Christmas Letter ✦"
                   : "View / Edit My Letter ✦"}
             </button>
 
+            {assignment.contributionStatus !== "NOT_STARTED" && (
+              <button
+                type="button"
+                onClick={() => setActiveStep((prev) => (prev === "ornament" ? "none" : "ornament"))}
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-christmas-crimson/45 bg-warm-gold/25 px-4 py-2 text-xs font-semibold text-letter-ink transition hover:bg-warm-gold/40"
+              >
+                {activeStep === "ornament"
+                  ? "Close Ornaments"
+                  : assignment.contributionStatus === "SUBMITTED"
+                    ? "Change Ornament ✦"
+                    : "Choose Ornament ✦"}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
                 setIsRevealed(false);
-                setIsEditorOpen(false);
+                setActiveStep("none");
               }}
               className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-christmas-crimson/35 bg-white/60 px-4 py-1.5 text-xs font-semibold text-christmas-crimson transition hover:bg-white/90"
             >
@@ -197,11 +222,12 @@ export function AssignmentReveal({ participantName, onSessionInvalid }: Assignme
         </div>
       )}
 
-      {isRevealed && isEditorOpen && (
+      {isRevealed && activeStep === "letter" && (
         <MessageEditor
           participantName={assignment.participantName}
           recipientName={assignment.christmasChildName}
-          onContributionSaved={(_summary, hasSubmitted) => {
+          onContributionSaved={(summary, hasSubmitted) => {
+            setSavedContribution(summary);
             setAssignment((prev) =>
               prev
                 ? {
@@ -210,6 +236,37 @@ export function AssignmentReveal({ participantName, onSessionInvalid }: Assignme
                   }
                 : prev
             );
+          }}
+          onContinueToOrnament={(summary) => {
+            setSavedContribution(summary);
+            setActiveStep("ornament");
+          }}
+        />
+      )}
+
+      {isRevealed && activeStep === "ornament" && (
+        <OrnamentSelector
+          participantName={assignment.participantName}
+          recipientName={assignment.christmasChildName}
+          initialDesignId={savedContribution?.ornamentDesignId ?? null}
+          isAlreadySubmitted={
+            savedContribution?.submittedAt !== null && savedContribution !== null
+              ? true
+              : assignment.contributionStatus === "SUBMITTED"
+          }
+          canEdit={assignment.canEditContribution}
+          onBackToLetter={() => setActiveStep("letter")}
+          onOrnamentPlaced={(summary) => {
+            setSavedContribution(summary);
+            setAssignment((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    contributionStatus: "SUBMITTED",
+                  }
+                : prev
+            );
+            onOrnamentPlaced?.();
           }}
         />
       )}
