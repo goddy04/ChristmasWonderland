@@ -201,4 +201,86 @@ describe("NameRegistration UI Component (Phase 4 F4.1)", () => {
       expect(screen.getByRole("heading", { name: /Welcome back, Godwin!/i })).toBeInTheDocument();
     });
   });
+
+  it("transitions immediately into the post-registration panel when the N-th participant closes registration", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          data: {
+            participant: {
+              id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+              displayName: "FinalGuest",
+            },
+            gameId: OPEN_STATUS.gameId,
+            registrationStatus: "REGISTERED",
+            participantCount: 5,
+            participantLimit: 5,
+            gameStatus: "ASSIGNMENTS_GENERATED",
+            effectiveStatus: "ASSIGNMENTS_GENERATED",
+            registrationClosed: true,
+            assignmentsGenerated: true,
+          },
+        }),
+        { status: 201, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<NameRegistration initialStatus={{ ...OPEN_STATUS, participantCount: 4 }} />);
+
+    fireEvent.change(screen.getByLabelText(/Your Name/i), { target: { value: "FinalGuest" } });
+    fireEvent.click(screen.getByRole("button", { name: /Join Christmas Wonderland/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("public-status-badge")).toHaveTextContent("ASSIGNMENTS GENERATED");
+      expect(screen.getByTestId("post-registration-panel")).toHaveTextContent(
+        /Registration has automatically closed and locked/i
+      );
+      expect(screen.getByRole("status")).toHaveTextContent(/filled the final spot/i);
+    });
+  });
+
+  it("syncs seamlessly to closed/resume mode when an (N+1)-th submission hits 409 REGISTRATION_CLOSED", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: false,
+            error: {
+              code: "REGISTRATION_CLOSED",
+              message: "Registration is now closed for this Christmas Wonderland event.",
+            },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              ...OPEN_STATUS,
+              status: "ASSIGNMENTS_GENERATED",
+              effectiveStatus: "ASSIGNMENTS_GENERATED",
+              participantCount: 5,
+              participantLimit: 5,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<NameRegistration initialStatus={{ ...OPEN_STATUS, participantCount: 4 }} />);
+
+    fireEvent.change(screen.getByLabelText(/Your Name/i), { target: { value: "Latecomer" } });
+    fireEvent.click(screen.getByRole("button", { name: /Join Christmas Wonderland/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("registration-closed-banner")).toHaveTextContent(
+        /Registration Automatically Closed/i
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(/Registration is now closed/i);
+      expect(screen.getByRole("button", { name: /Resume My Spot/i })).toBeInTheDocument();
+    });
+  });
 });

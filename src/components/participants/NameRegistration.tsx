@@ -61,6 +61,8 @@ function computePercent(current: number, limit: number | null): number {
   return Math.min(100, Math.round((current / limit) * 100));
 }
 
+const STATUS_POLL_INTERVAL_MS = 5_000;
+
 export function NameRegistration({ initialStatus }: NameRegistrationProps) {
   const [status, setStatus] = useState<PublicGameStatusResponse>(initialStatus);
   const [session, setSession] = useState<StoredParticipantSession | null>(null);
@@ -75,6 +77,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
   const [viewerTimezone, setViewerTimezone] = useState<string>("UTC");
   const nameInputRef = useRef<HTMLInputElement | null>(null);
 
+  const isRegistrationClosed = status.status !== "SETUP" && status.status !== "REGISTRATION_OPEN";
   const isRegistrationOpenWithSpots =
     status.status === "REGISTRATION_OPEN" &&
     status.participantLimit !== null &&
@@ -96,10 +99,12 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
     }
   }, [isSubmitting, errorCode]);
 
-  const refreshPublicStatus = useCallback(async () => {
+  const refreshPublicStatus = useCallback(async (preserveError = false) => {
     setIsRefreshing(true);
-    setErrorMessage(null);
-    setErrorCode(null);
+    if (!preserveError) {
+      setErrorMessage(null);
+      setErrorCode(null);
+    }
 
     try {
       const response = await fetch("/api/game/status", {
@@ -111,11 +116,30 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
         setStatus(payload.data);
       }
     } catch {
-      setErrorMessage("Could not refresh event status right now. Please try again.");
+      if (!preserveError) {
+        setErrorMessage("Could not refresh event status right now. Please try again.");
+      }
     } finally {
       setIsRefreshing(false);
     }
   }, []);
+
+  // Live visibility-aware sync while waiting for final participants so all open tabs
+  // automatically transition into the post-registration flow the moment closure triggers.
+  useEffect(() => {
+    if (status.status !== "REGISTRATION_OPEN") {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      void refreshPublicStatus(true);
+    }, STATUS_POLL_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [refreshPublicStatus, status.status]);
 
   function switchMode(nextMode: EntryMode, preserveInput = false) {
     setEntryMode(nextMode);
@@ -163,10 +187,15 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
         const payload = (await response.json()) as RegisterApiResponse;
 
         if (!response.ok || !payload.ok || !payload.data) {
-          setErrorCode(payload.error?.code ?? null);
+          const nextCode = payload.error?.code ?? null;
+          setErrorCode(nextCode);
           setErrorMessage(
             payload.error?.message ?? "Unable to complete registration. Please check your name."
           );
+          // Immediately sync UI into post-registration mode when another user just closed registration
+          if (nextCode === "REGISTRATION_CLOSED") {
+            void refreshPublicStatus(true);
+          }
           return;
         }
 
@@ -182,7 +211,9 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
         setIsReturningSession(false);
         setNameInput("");
         setStatusBanner(
-          `Welcome to Christmas Wonderland, ${registered.participant.displayName}! Your spot is saved.`
+          registered.registrationClosed
+            ? `Welcome, ${registered.participant.displayName}! You filled the final spot — registration is now automatically closed for all ${registered.participantLimit} participants.`
+            : `Welcome to Christmas Wonderland, ${registered.participant.displayName}! Your spot is saved.`
         );
         setStatus((prev) => ({
           ...prev,
@@ -378,7 +409,9 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
 
           <div className="text-center">
             <p className="text-xs font-semibold tracking-[0.24em] text-gold-shimmer uppercase">
-              You&apos;re on the Nice List
+              {isRegistrationClosed
+                ? "Registration Closed · All Spots Filled"
+                : "You're on the Nice List"}
             </p>
             <h2
               id="registered-welcome-heading"
@@ -388,13 +421,30 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
                 ? `Welcome back, ${session.displayName}!`
                 : `Welcome, ${session.displayName}!`}
             </h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-ivory">
-              Your registration is safely saved in PostgreSQL. Once all{" "}
-              <strong className="text-champagne-ivory">
-                {status.participantLimit ?? status.participantCount}
-              </strong>{" "}
-              participants have joined, Secret Santa pairings will unlock for everyone.
-            </p>
+            {isRegistrationClosed ? (
+              <div
+                data-testid="post-registration-panel"
+                className="mx-auto mt-4 max-w-lg rounded-xl border border-warm-gold/40 bg-midnight-pine/80 p-4 text-sm leading-relaxed text-muted-ivory"
+              >
+                <p className="font-semibold text-gold-shimmer">
+                  All {status.participantLimit ?? status.participantCount} Participants Have Joined
+                </p>
+                <p className="mt-1.5">
+                  Registration has automatically closed and locked for this gathering. Next up:
+                  discovering your secret Christmas child and hanging your heartfelt Christmas
+                  letter on the shared tree.
+                </p>
+              </div>
+            ) : (
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-ivory">
+                Your registration is safely saved in PostgreSQL. Once all{" "}
+                <strong className="text-champagne-ivory">
+                  {status.participantLimit ?? status.participantCount}
+                </strong>{" "}
+                participants have joined, registration closes automatically and Secret Santa
+                pairings unlock for everyone.
+              </p>
+            )}
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3 border-t border-warm-gold/20 pt-5">
@@ -421,9 +471,14 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
       ) : (
         <FestiveCard as="section" ariaLabelledBy="participant-entry-heading">
           {!isRegistrationOpenWithSpots ? (
-            <div className="mb-6 rounded-xl border border-warm-gold/35 bg-midnight-pine/80 p-4 text-center">
+            <div
+              data-testid="registration-closed-banner"
+              className="mb-6 rounded-xl border border-warm-gold/35 bg-midnight-pine/80 p-4 text-center"
+            >
               <p className="text-xs font-semibold tracking-[0.22em] text-gold-shimmer uppercase">
-                Registration Complete
+                {isRegistrationClosed
+                  ? "Registration Automatically Closed"
+                  : "Registration Complete"}
               </p>
               <p className="mt-1.5 text-sm text-champagne-ivory">
                 All <strong className="text-gold-shimmer">{status.participantLimit}</strong>{" "}
