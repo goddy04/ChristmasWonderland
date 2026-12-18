@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.3` (`feature/participant-limit-identify`) — Implemented – Awaiting Owner Testing (`F4.1`–`F4.2` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.2` approved & merged; `F4.3` implemented & verified; `F4.4`–`F4.8` pending)
+**Active Feature:** `F4.4` (`feature/automatic-registration-closure`) — In Progress (`F4.1`–`F4.3` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.3` approved & merged; `F4.4` in progress; `F4.5`–`F4.8` pending)
 
 ---
 
@@ -26,7 +26,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **F4.3 (`feature/participant-limit-identify`):**
   - Verified configurable participant limits dynamically across `N=3`, `N=5`, and `N=12` (zero hardcoded group size; `(N+1)`-th rejected `409 REGISTRATION_CLOSED`).
   - Implemented `identifyParticipant()` & `POST /api/participants/identify` (`200 OK`, `Cache-Control: no-store`) resolving returning participants via canonical normalized name without creating duplicates, returning accurate `hasAssignment` & `contributionStatus` (`NOT_STARTED` / `DRAFT` / `SUBMITTED`), and returning uniform `404 PARTICIPANT_NOT_FOUND` with zero registered name leakage.
-  - Upgraded `NameRegistration.tsx` with **New Participant** / **Already Registered** mode toggle, one-click duplicate-alert resume shortcut, and post-full returning-participant resume form. *(Implemented – Awaiting Owner Testing)*
+  - Upgraded `NameRegistration.tsx` with **New Participant** / **Already Registered** mode toggle, one-click duplicate-alert resume shortcut, and post-full returning-participant resume form. *(Completed – Approved)*
 - **F4.4 (`feature/automatic-registration-closure`):** Automatic registration closure when configured limit is reached. *(Pending)*
 - **F4.5 (`feature/secret-santa-derangement`):** CSPRNG Fisher-Yates Secret Santa derangement engine. *(Pending)*
 - **F4.6 (`feature/assignment-invariant-validation`):** Non-self & 1-to-1 bijection validation & property/stress suite. *(Pending)*
@@ -213,7 +213,7 @@ npm run build
 - [x] `POST /api/participants/identify` resumes returning participants case/whitespace-insensitively without creating duplicates, reports accurate `hasAssignment` and `contributionStatus`, and returns uniform `404 PARTICIPANT_NOT_FOUND` with zero name or assignment leakage.
 - [x] `NameRegistration` UI provides seamless **New Participant** / **Already Registered** mode switching, duplicate-alert resume shortcut, and post-full resume support.
 - [x] All 111/111 Vitest tests, static checks, production build, and live built-server probes pass.
-- [ ] Project Owner tests `F4.3` in the live running application and grants explicit approval.
+- [x] Project Owner tests `F4.3` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
