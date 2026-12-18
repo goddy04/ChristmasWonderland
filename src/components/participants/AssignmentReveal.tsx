@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageEditor } from "@/components/contributions/MessageEditor";
 import { OrnamentSelector } from "@/components/ornaments/OrnamentSelector";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -50,7 +51,9 @@ export function AssignmentReveal({
   const [savedContribution, setSavedContribution] = useState<OutgoingContributionSummary | null>(
     null
   );
+  const [justPlacedBanner, setJustPlacedBanner] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const prefersReduced = useReducedMotion();
 
   const loadAssignment = useCallback(async () => {
     setIsLoading(true);
@@ -90,6 +93,7 @@ export function AssignmentReveal({
     setIsRevealed(false);
     setActiveStep("none");
     setSavedContribution(null);
+    setJustPlacedBanner(false);
     void loadAssignment();
   }, [loadAssignment]);
 
@@ -222,54 +226,98 @@ export function AssignmentReveal({
         </div>
       )}
 
-      {isRevealed && activeStep === "letter" && (
-        <MessageEditor
-          participantName={assignment.participantName}
-          recipientName={assignment.christmasChildName}
-          onContributionSaved={(summary, hasSubmitted) => {
-            setSavedContribution(summary);
-            setAssignment((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    contributionStatus: hasSubmitted ? "SUBMITTED" : "DRAFT",
-                  }
-                : prev
-            );
-          }}
-          onContinueToOrnament={(summary) => {
-            setSavedContribution(summary);
-            setActiveStep("ornament");
-          }}
-        />
+      {isRevealed && justPlacedBanner && (
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          data-testid="ornament-hung-celebration"
+          className="mx-auto mt-4 max-w-lg rounded-2xl border border-emerald-400/50 bg-evergreen-emerald/25 px-4 py-3 text-center text-xs text-champagne-ivory"
+        >
+          <p className="font-semibold text-gold-shimmer">
+            ✦ Ornament Hung on the Shared Christmas Tree!
+          </p>
+          <p className="mt-1 text-muted-ivory">
+            Your handcrafted ornament for{" "}
+            <strong className="text-champagne-ivory">{assignment.christmasChildName}</strong> is now
+            live above. You can still refine your letter or swap ornament designs anytime before the
+            reveal.
+          </p>
+          <a
+            href="#christmas-tree-stage"
+            className="mt-2 inline-block font-semibold text-gold-shimmer underline underline-offset-4 hover:text-champagne-ivory"
+          >
+            Admire on the Christmas Tree ↑
+          </a>
+        </motion.div>
       )}
 
-      {isRevealed && activeStep === "ornament" && (
-        <OrnamentSelector
-          participantName={assignment.participantName}
-          recipientName={assignment.christmasChildName}
-          initialDesignId={savedContribution?.ornamentDesignId ?? null}
-          isAlreadySubmitted={
-            savedContribution?.submittedAt !== null && savedContribution !== null
-              ? true
-              : assignment.contributionStatus === "SUBMITTED"
-          }
-          canEdit={assignment.canEditContribution}
-          onBackToLetter={() => setActiveStep("letter")}
-          onOrnamentPlaced={(summary) => {
-            setSavedContribution(summary);
-            setAssignment((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    contributionStatus: "SUBMITTED",
-                  }
-                : prev
-            );
-            onOrnamentPlaced?.();
-          }}
-        />
-      )}
+      <AnimatePresence mode="wait">
+        {isRevealed && activeStep === "letter" && (
+          <motion.div
+            key="step-letter"
+            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: prefersReduced ? 0 : 0.22 }}
+          >
+            <MessageEditor
+              participantName={assignment.participantName}
+              recipientName={assignment.christmasChildName}
+              onContributionSaved={(summary, hasSubmitted) => {
+                setSavedContribution(summary);
+                setAssignment((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        contributionStatus: hasSubmitted ? "SUBMITTED" : "DRAFT",
+                      }
+                    : prev
+                );
+              }}
+              onContinueToOrnament={(summary) => {
+                setSavedContribution(summary);
+                setActiveStep("ornament");
+              }}
+            />
+          </motion.div>
+        )}
+
+        {isRevealed && activeStep === "ornament" && (
+          <motion.div
+            key="step-ornament"
+            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: prefersReduced ? 0 : 0.22 }}
+          >
+            <OrnamentSelector
+              participantName={assignment.participantName}
+              recipientName={assignment.christmasChildName}
+              initialDesignId={savedContribution?.ornamentDesignId ?? null}
+              isAlreadySubmitted={
+                savedContribution?.submittedAt !== null && savedContribution !== null
+                  ? true
+                  : assignment.contributionStatus === "SUBMITTED"
+              }
+              canEdit={assignment.canEditContribution}
+              onBackToLetter={() => setActiveStep("letter")}
+              onOrnamentPlaced={(summary) => {
+                setSavedContribution(summary);
+                setJustPlacedBanner(true);
+                setAssignment((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        contributionStatus: "SUBMITTED",
+                      }
+                    : prev
+                );
+                onOrnamentPlaced?.();
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
