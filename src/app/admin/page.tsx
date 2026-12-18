@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
-import { GameConfiguration } from "@/components/admin/GameConfiguration";
 import { FestiveCard } from "@/components/shared/FestiveCard";
+import { getAppEnv } from "@/lib/config/env";
 import { getCurrentAdminFromCookies } from "@/services/admin/auth-service";
 import { getAdminGameSummary } from "@/services/admin/game-config-service";
 
 export const dynamic = "force-dynamic";
+
+function resolvePublicShareUrl(): string {
+  const configured = getAppEnv().appUrl;
+  try {
+    return `${new URL(configured).origin}/`;
+  } catch {
+    return "http://localhost:3000/";
+  }
+}
 
 export default async function AdminPortalPage() {
   const session = await getCurrentAdminFromCookies();
@@ -15,6 +25,7 @@ export default async function AdminPortalPage() {
   }
 
   const gameSummary = await getAdminGameSummary();
+  const shareBaseUrl = resolvePublicShareUrl();
 
   return (
     <div className="space-y-6">
@@ -66,10 +77,16 @@ export default async function AdminPortalPage() {
           >
             Inspect /api/game/status →
           </Link>
+          <Link
+            href="/api/admin/game"
+            className="text-gold-shimmer underline decoration-warm-gold/45 underline-offset-4 transition hover:text-champagne-ivory"
+          >
+            Inspect /api/admin/game →
+          </Link>
         </div>
       </FestiveCard>
 
-      <GameConfiguration initialGame={gameSummary} />
+      <AdminDashboardClient initialGame={gameSummary} shareBaseUrl={shareBaseUrl} />
     </div>
   );
 }
