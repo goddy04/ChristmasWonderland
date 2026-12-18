@@ -28,6 +28,7 @@ interface ConfigureApiResponse {
 
 export interface GameConfigurationProps {
   readonly initialGame: AdminGameSummary;
+  readonly onConfigured?: (updatedGame: AdminGameSummary) => void;
 }
 
 function getSuggestedFutureLocalInput(serverTimeIso: string, timeZone: string): string {
@@ -43,7 +44,7 @@ function formatStatusLabel(status: AdminGameSummary["effectiveStatus"]): string 
   return status.replace(/_/g, " ");
 }
 
-export function GameConfiguration({ initialGame }: GameConfigurationProps) {
+export function GameConfiguration({ initialGame, onConfigured }: GameConfigurationProps) {
   const router = useRouter();
   const [game, setGame] = useState<AdminGameSummary>(initialGame);
 
@@ -181,6 +182,7 @@ export function GameConfiguration({ initialGame }: GameConfigurationProps) {
 
       const updated = payload.data;
       setGame(updated);
+      onConfigured?.(updated);
       if (updated.participantLimit !== null) {
         setParticipantLimitInput(String(updated.participantLimit));
       }

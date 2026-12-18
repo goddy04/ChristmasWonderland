@@ -22,7 +22,7 @@ export default function HomePage() {
           ✦
         </div>
         <p className="mb-2 text-xs font-semibold tracking-[0.28em] text-gold-shimmer uppercase">
-          Phase 3 Administration · Feature F3.2
+          Phase 3 Administration · Feature F3.3
         </p>
         <h1 className="font-christmas-display text-4xl font-bold tracking-tight text-champagne-ivory sm:text-5xl md:text-6xl">
           Christmas Wonderland
