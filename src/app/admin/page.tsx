@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
+import { GameConfiguration } from "@/components/admin/GameConfiguration";
 import { FestiveCard } from "@/components/shared/FestiveCard";
 import { getCurrentAdminFromCookies } from "@/services/admin/auth-service";
+import { getAdminGameSummary } from "@/services/admin/game-config-service";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,8 @@ export default async function AdminPortalPage() {
   if (!session) {
     redirect("/admin/login");
   }
+
+  const gameSummary = await getAdminGameSummary();
 
   return (
     <div className="space-y-6">
@@ -49,26 +53,6 @@ export default async function AdminPortalPage() {
           </div>
         </dl>
 
-        <div className="mt-6 rounded-xl border border-warm-gold/25 bg-midnight-pine/65 p-4 text-sm text-muted-ivory">
-          <p className="font-semibold text-gold-shimmer">Phase 3 Feature Roadmap</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
-            <li>
-              <strong className="text-champagne-ivory">F3.1 (Active):</strong> Argon2id login,
-              database-backed HttpOnly sessions, CSRF protection, and server-side route guards.
-            </li>
-            <li>
-              <strong className="text-champagne-ivory">F3.2 (Next):</strong> Dynamic participant
-              count (`3–100`) &amp; UTC reveal date/time configuration (`POST
-              /api/admin/game/configure`).
-            </li>
-            <li>
-              <strong className="text-champagne-ivory">F3.3 (Upcoming):</strong> Aggregate game
-              progress visibility (`GET /api/admin/game`) &amp; one-click shareable participant
-              link.
-            </li>
-          </ul>
-        </div>
-
         <div className="mt-6 flex flex-wrap items-center gap-4 text-xs">
           <Link
             href="/"
@@ -84,6 +68,8 @@ export default async function AdminPortalPage() {
           </Link>
         </div>
       </FestiveCard>
+
+      <GameConfiguration initialGame={gameSummary} />
     </div>
   );
 }
