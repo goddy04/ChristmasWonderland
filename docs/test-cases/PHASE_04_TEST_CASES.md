@@ -1,7 +1,7 @@
 # PHASE_04_TEST_CASES.md — Participant Registration and Secret Santa Engine Test Cases
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Feature Scope:** `F4.1`–`F4.6` (`Completed – Approved`), `F4.7` (`Implemented – Awaiting Owner Testing`), `F4.8` (`Pending`)  
+**Feature Scope:** `F4.1`–`F4.8` (Phase 4 `Completed – Approved` on 2026-12-18)  
 **Execution Environment:** Local PostgreSQL 17.12 (`127.0.0.1:5433`, `christmas_wonderland_dev` & `christmas_wonderland_test`), Node.js v22.14.0  
 **Execution Date:** 2026-12-18
 
@@ -87,3 +87,14 @@
 | `TC-04-07-003` | F4.7 | Festive `AssignmentReveal` UI: verify URI-encoded header transmission, wax-seal shielding prior to click, luxury parchment reveal, **Hide Name** re-seal, retryable `ErrorState` on `409`, and session clear on `404` | `AssignmentReveal.tsx` created | Run `tests/components/assignment-reveal.test.tsx` and `tests/components/name-registration.test.tsx` | All 2 + 6 component tests pass cleanly | 2/2 passed in `assignment-reveal.test.tsx`; 6/6 passed in `name-registration.test.tsx` | Pass | 2026-12-18 |
 | `TC-04-07-004` | F4.7 | Live built-server HTTP verification: verify missing header `GET /api/participants/assignment` returns `400 MISSING_PARTICIPANT_IDENTITY`, `POST` returns `405`, `/` returns `200`, and `/api/health` + `/api/game/status` return `200` | Production build running on local port `3023` against `christmas_wonderland_dev` | Run 5-endpoint HTTP probe against `http://localhost:3023` | All 5 assertions return True | 5/5 live server assertions passed | Pass | 2026-12-18 |
 | `TC-04-07-005` | F4.7 | Full static check, build & regression suite: verify `format:check`, `typecheck`, `lint`, `npm run build`, and all 128 Vitest tests (4 new `F4.7` + 124 regression tests) pass cleanly | Full codebase + live PostgreSQL 17.12 | Run `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` | 0 errors; 38/38 test files, 128/128 tests pass; `next build` compiles all 14 routes cleanly | All static checks green; 38/38 files, 128/128 tests passed; `next build` compiled all 14 routes in 4.0s | Pass | 2026-12-18 |
+
+---
+
+## Detailed Test Case Records — Feature F4.8
+
+| Test ID | Feature ID | Test Objective | Prerequisites | Test Steps | Expected Result | Actual Result | Execution Status | Execution Date |
+|---|---|---|---|---|---|---|---|---|
+| `TC-04-08-001` | F4.8 | Simultaneous final-slot burst: 8 contenders race for the 5th slot in `N=5` game via `Promise.all` | Live PostgreSQL 17.12 `christmas_wonderland_test` | Execute `tests/integration/registration-concurrency.test.ts` Test #1 | Exact 1 `201 Created`, 7 `409 REGISTRATION_CLOSED`, zero `500`s, exact 5 valid bijective assignments & `ASSIGNMENTS_GENERATED` | Passed cleanly in 460ms | Pass | 2026-12-18 |
+| `TC-04-08-002` | F4.8 | Full simultaneous stampede from empty: 10 unique users fire `POST /api/participants/register` into empty `N=4` game simultaneously | Live PostgreSQL 17.12 `christmas_wonderland_test` | Execute `tests/integration/registration-concurrency.test.ts` Test #2 | Exact 4 `201 Created`, 6 `409 REGISTRATION_CLOSED`, zero `500`s, exact 4 valid assignments | Passed cleanly in 334ms | Pass | 2026-12-18 |
+| `TC-04-08-003` | F4.8 | Atomic rollback proof: mid-transaction assignment failure aborts entire final-slot registration cleanly | Live PostgreSQL 17.12 `christmas_wonderland_test` | Execute `tests/integration/registration-concurrency.test.ts` Test #3 | Zero partial rows: DB stays at `2` participants, `0` assignments, and `REGISTRATION_OPEN` | Passed cleanly | Pass | 2026-12-18 |
+| `TC-04-08-004` | F4.8 | Phase 4 full integration & regression check: `format:check`, `typecheck`, `lint`, `npm run build`, and all 131 Vitest tests pass | Full codebase + live PostgreSQL 17.12 | Run static checks, build, and `npm run test` | 0 errors; 39/39 test files, 131/131 tests pass; `next build` green | All checks green; 39/39 files, 131/131 tests passed; `next build` 3.0s | Pass | 2026-12-18 |

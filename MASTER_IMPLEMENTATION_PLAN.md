@@ -32,8 +32,8 @@ Every feature follows the mandatory lifecycle defined in `PROCEDURE.md` and the 
 | **Phase 1** | Project Foundation | Next.js + TS + Tailwind + ESLint + Prisma + PostgreSQL health + festive shell | Phase 0 | Completed – Approved |
 | **Phase 2** | Database & Backend Foundation | Full Prisma schema, SQL constraints/migrations, seed, services, error & game-state engine | Phase 1 | Completed – Approved |
 | **Phase 3** | Administrator Authentication & Configuration | Argon2id login/logout, HttpOnly sessions, participant count & reveal time config, progress view | Phase 2 | Completed – Approved |
-| **Phase 4** | Participant Registration & Secret Santa Engine | Unique registration, dynamic limit, auto-close, atomic derangement, private retrieval, concurrency | Phase 3 | In Progress |
-| **Phase 5** | Christmas Message & Ornament Workflows | Guided letter editor, alias, preview, pre-reveal edits, luxury ornament catalogue & selection | Phase 4 | Pending |
+| **Phase 4** | Participant Registration & Secret Santa Engine | Unique registration, dynamic limit, auto-close, atomic derangement, private retrieval, concurrency | Phase 3 | Completed – Approved |
+| **Phase 5** | Christmas Message & Ornament Workflows | Guided letter editor, alias, preview, pre-reveal edits, luxury ornament catalogue & selection | Phase 4 | In Progress |
 | **Phase 6** | Shared Christmas Tree Foundation | Realistic 3D R3F tree, lighting, snow, PBR ornaments, deterministic slots, labels, sync, WebGL fallback | Phase 5 | Pending |
 | **Phase 7** | Participant Experience Integration | Unified tree-centered journey from welcome to countdown with refresh & error recovery | Phase 6 | Pending |
 | **Phase 8** | Magical Christmas Reveal | Server-clock reveal gate, highlighted own ornament, opening animation, letter reveal, anti-tamper auth | Phase 7 | Pending |
