@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { FestiveCard } from "@/components/shared/FestiveCard";
 import {
   clearStoredParticipantSession,
@@ -54,8 +54,10 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [justRegisteredMessage, setJustRegisteredMessage] = useState<string | null>(null);
   const [viewerTimezone, setViewerTimezone] = useState<string>("UTC");
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   // Hydrate persisted participant identity scoped strictly to the active gameId
   useEffect(() => {
@@ -63,6 +65,13 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
     setSession(restored);
     setViewerTimezone(getDefaultBrowserTimeZone());
   }, [status.gameId]);
+
+  // Refocus the name input once re-enabled after a duplicate-name conflict
+  useEffect(() => {
+    if (!isSubmitting && errorCode === "DUPLICATE_PARTICIPANT_NAME") {
+      nameInputRef.current?.focus();
+    }
+  }, [isSubmitting, errorCode]);
 
   const refreshPublicStatus = useCallback(async () => {
     setIsRefreshing(true);
@@ -87,6 +96,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+    setErrorCode(null);
     setJustRegisteredMessage(null);
 
     const cleaned = sanitizeParticipantDisplayName(nameInput);
@@ -94,11 +104,13 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
       setErrorMessage(
         `Please enter your name (at least ${PARTICIPANT_NAME_MIN_LENGTH} characters).`
       );
+      setErrorCode("VALIDATION_ERROR");
       return;
     }
 
     if (cleaned.length > PARTICIPANT_NAME_MAX_LENGTH) {
       setErrorMessage(`Name cannot exceed ${PARTICIPANT_NAME_MAX_LENGTH} characters.`);
+      setErrorCode("VALIDATION_ERROR");
       return;
     }
 
@@ -116,6 +128,8 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
       const payload = (await response.json()) as RegisterApiResponse;
 
       if (!response.ok || !payload.ok || !payload.data) {
+        const nextCode = payload.error?.code ?? null;
+        setErrorCode(nextCode);
         setErrorMessage(
           payload.error?.message ?? "Unable to complete registration. Please check your name."
         );
@@ -155,6 +169,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
     setSession(null);
     setJustRegisteredMessage(null);
     setErrorMessage(null);
+    setErrorCode(null);
     setNameInput("");
   }
 
@@ -348,9 +363,24 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
           {errorMessage ? (
             <div
               role="alert"
+              data-testid={
+                errorCode === "DUPLICATE_PARTICIPANT_NAME"
+                  ? "duplicate-name-alert"
+                  : "registration-error-alert"
+              }
               className="mt-5 rounded-xl border border-crimson-glow/75 bg-christmas-crimson/35 px-4 py-3 text-sm text-champagne-ivory"
             >
-              {errorMessage}
+              <p className="font-medium">{errorMessage}</p>
+              {errorCode === "DUPLICATE_PARTICIPANT_NAME" ? (
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-ivory">
+                  Names are matched ignoring letter case and extra spaces (for example,{" "}
+                  <span className="font-mono text-champagne-ivory">Godwin</span>,{" "}
+                  <span className="font-mono text-champagne-ivory">godwin</span>, and{" "}
+                  <span className="font-mono text-champagne-ivory">GODWIN</span> count as the same
+                  name). Try adding a last initial or nickname, such as{" "}
+                  <span className="font-medium text-gold-shimmer">Godwin K.</span>
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -363,6 +393,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
                 Your Name
               </label>
               <input
+                ref={nameInputRef}
                 id="participant-name-input"
                 name="name"
                 type="text"
