@@ -2,6 +2,7 @@ import { z } from "zod";
 import { apiSuccess, withApiErrorHandling } from "@/lib/api/response";
 import { ValidationError } from "@/lib/errors/app-error";
 import { logger } from "@/lib/logging/logger";
+import { getClientIp, participantRegisterRateLimiter } from "@/lib/security/rate-limit";
 import { registerParticipant } from "@/services/participants/registration-service";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,11 @@ const registerBodySchema = z.object({
 
 export const POST = withApiErrorHandling(
   async (request: Request) => {
+    participantRegisterRateLimiter.assertAllowedAndConsume(
+      `register:${getClientIp(request)}`,
+      "Too many registration requests from this network. Please wait a moment and try again."
+    );
+
     let body: unknown;
     try {
       body = await request.json();
