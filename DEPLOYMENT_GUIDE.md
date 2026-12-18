@@ -1,7 +1,11 @@
 # DEPLOYMENT_GUIDE.md — Christmas Wonderland
 
 **Project:** Christmas Wonderland  
-**Document Status:** Phase 0 Deployment Architecture Blueprint *(Full production provisioning, build verification, and live checklists will be completed and validated in Phase 13 & Phase 14)*
+**Document Status:** Production Verified & Live Deployed (2026-12-18)  
+**Live Production URL:** https://christmas-wonderland-seven.vercel.app  
+**Host Admin Portal:** https://christmas-wonderland-seven.vercel.app/admin/login  
+**Managed PostgreSQL:** Neon Project `ChristmasProject` (`wandering-dream-04141191`, Organization `org-crimson-leaf-19534044`, Branch `production`)  
+**Hosting Platform:** Vercel (`christmas19/christmas-wonderland`)
 
 ---
 
@@ -17,9 +21,9 @@ To maintain simplicity, reliability, and low operational overhead for a private-
 
 ---
 
-## 2. Planned Environment Variables (`.env.example` Blueprint)
+## 2. Production Environment Variables (`.env.example`)
 
-The actual `.env.example` file will be created in **Phase 1 (F1.2)** with placeholder values only. No real secrets may ever be committed to the repository.
+See `.env.example` for the template. All real production credentials are stored strictly in Vercel Encrypted Secrets and never committed to Git.
 
 | Variable | Required | Scope | Description |
 |---|---|---|---|
@@ -35,7 +39,7 @@ The actual `.env.example` file will be created in **Phase 1 (F1.2)** with placeh
 
 ---
 
-## 3. Planned Production Deployment Workflow *(Verified in Phase 13)*
+## 3. Verified Production Deployment Workflow (Executed 2026-12-18)
 
 1. **Provision Managed PostgreSQL:** Create production PostgreSQL instance with TLS (`sslmode=require`) and automated daily backups + point-in-time recovery (PITR).
 2. **Configure Secrets:** Set `DATABASE_URL`, `DIRECT_URL`, `APP_URL`, and `NODE_ENV=production` in the hosting provider's encrypted environment settings.

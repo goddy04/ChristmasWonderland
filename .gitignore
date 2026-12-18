@@ -18,6 +18,8 @@ dist/
 .env
 .env.*
 !.env.example
+.vercel/
+.neon
 
 # Testing & coverage artifacts
 coverage/
@@ -69,3 +71,5 @@ Desktop.ini
 tmp/
 temp/
 *.tmp
+.vercel
+.env*
