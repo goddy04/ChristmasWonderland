@@ -1,0 +1,183 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingState } from "@/components/shared/LoadingState";
+import {
+  encodeParticipantIdentityHeader,
+  PARTICIPANT_IDENTITY_HEADER,
+} from "@/lib/participants/identity-header";
+import type { PrivateAssignmentResponse } from "@/services/assignments/assignment-service";
+
+interface AssignmentApiResponse {
+  readonly ok: boolean;
+  readonly data?: PrivateAssignmentResponse;
+  readonly error?: {
+    readonly code?: string;
+    readonly message?: string;
+  };
+}
+
+export interface AssignmentRevealProps {
+  readonly participantName: string;
+  readonly onSessionInvalid?: () => void;
+}
+
+function formatContributionBadge(status: PrivateAssignmentResponse["contributionStatus"]): string {
+  switch (status) {
+    case "NOT_STARTED":
+      return "Christmas Letter: Not Started";
+    case "DRAFT":
+      return "Christmas Letter: Draft Saved";
+    case "SUBMITTED":
+      return "Christmas Letter & Ornament Placed";
+  }
+}
+
+export function AssignmentReveal({ participantName, onSessionInvalid }: AssignmentRevealProps) {
+  const [assignment, setAssignment] = useState<PrivateAssignmentResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRevealed, setIsRevealed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadAssignment = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+
+    try {
+      const response = await fetch("/api/participants/assignment", {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          [PARTICIPANT_IDENTITY_HEADER]: encodeParticipantIdentityHeader(participantName),
+        },
+      });
+
+      const payload = (await response.json()) as AssignmentApiResponse;
+
+      if (!response.ok || !payload.ok || !payload.data) {
+        if (payload.error?.code === "PARTICIPANT_NOT_FOUND") {
+          onSessionInvalid?.();
+          return;
+        }
+        setErrorMessage(
+          payload.error?.message ?? "Unable to load your private Secret Santa assignment."
+        );
+        return;
+      }
+
+      setAssignment(payload.data);
+    } catch {
+      setErrorMessage("Could not connect to Christmas Wonderland to fetch your assignment.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [onSessionInvalid, participantName]);
+
+  useEffect(() => {
+    setIsRevealed(false);
+    void loadAssignment();
+  }, [loadAssignment]);
+
+  if (isLoading) {
+    return (
+      <div className="mt-5">
+        <LoadingState
+          title="Preparing Your Secret Seal"
+          description="Fetching your private Christmas child assignment..."
+          compact
+        />
+      </div>
+    );
+  }
+
+  if (errorMessage || !assignment) {
+    return (
+      <div className="mt-5">
+        <ErrorState
+          title="Assignment Not Available Yet"
+          message={errorMessage ?? "Your assignment is not ready yet."}
+          onRetry={() => void loadAssignment()}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-5">
+      {!isRevealed ? (
+        <div
+          data-testid="sealed-assignment-card"
+          className="mx-auto max-w-lg rounded-2xl border border-warm-gold/50 bg-gradient-to-b from-christmas-crimson/35 via-midnight-pine/90 to-midnight-pine/95 p-6 text-center shadow-[0_0_32px_rgba(212,175,55,0.16)]"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-warm-gold/70 bg-christmas-crimson text-lg text-gold-shimmer shadow-inner"
+          >
+            ✦
+          </div>
+          <p className="text-xs font-semibold tracking-[0.24em] text-gold-shimmer uppercase">
+            Private Secret Santa Envelope
+          </p>
+          <h3 className="font-christmas-display mt-2 text-2xl font-bold text-champagne-ivory">
+            Your Christmas Child Awaits
+          </h3>
+          <p className="mt-2 text-xs leading-relaxed text-muted-ivory">
+            Make sure nobody else is peeking over your shoulder before opening your private seal.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setIsRevealed(true)}
+            className="mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-warm-gold/75 bg-christmas-crimson px-6 py-2.5 text-sm font-semibold text-champagne-ivory shadow-lg transition hover:bg-crimson-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warm-gold"
+          >
+            Reveal My Christmas Child ✦
+          </button>
+        </div>
+      ) : (
+        <div
+          data-testid="christmas-child-reveal"
+          className="mx-auto max-w-lg rounded-2xl border border-warm-gold/70 bg-gradient-to-b from-parchment-cream to-[#efe2c6] p-6 text-center text-letter-ink shadow-[0_0_40px_rgba(212,175,55,0.28)]"
+        >
+          <p className="text-xs font-semibold tracking-[0.26em] text-christmas-crimson uppercase">
+            For {assignment.participantName}&apos;s Eyes Only
+          </p>
+          <p className="font-christmas-letter mt-2 text-sm italic text-letter-ink/80">
+            You have been secretly chosen as the Christmas Santa for
+          </p>
+          <p
+            data-testid="assigned-child-name"
+            className="font-christmas-display mt-3 text-4xl font-bold tracking-tight text-christmas-crimson sm:text-5xl"
+          >
+            {assignment.christmasChildName}
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-christmas-crimson/30 bg-christmas-crimson/10 px-3 py-1 text-xs font-semibold text-christmas-crimson">
+              {formatContributionBadge(assignment.contributionStatus)}
+            </span>
+          </div>
+
+          <p className="font-christmas-letter mt-4 text-xs leading-relaxed text-letter-ink/80">
+            Keep this name a warm holiday secret! Next up in Phase 5, you&apos;ll craft a heartfelt
+            Christmas letter and choose a luxury ornament to hang for{" "}
+            <strong className="font-semibold text-letter-ink">
+              {assignment.christmasChildName}
+            </strong>{" "}
+            on our shared tree.
+          </p>
+
+          <div className="mt-5 border-t border-letter-ink/15 pt-4">
+            <button
+              type="button"
+              onClick={() => setIsRevealed(false)}
+              className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg border border-christmas-crimson/35 bg-white/60 px-4 py-1.5 text-xs font-semibold text-christmas-crimson transition hover:bg-white/90"
+            >
+              Hide Name
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

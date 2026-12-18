@@ -203,28 +203,45 @@ describe("NameRegistration UI Component (Phase 4 F4.1)", () => {
   });
 
   it("transitions immediately into the post-registration panel when the N-th participant closes registration", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          ok: true,
-          data: {
-            participant: {
-              id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-              displayName: "FinalGuest",
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              participant: {
+                id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+                displayName: "FinalGuest",
+              },
+              gameId: OPEN_STATUS.gameId,
+              registrationStatus: "REGISTERED",
+              participantCount: 5,
+              participantLimit: 5,
+              gameStatus: "ASSIGNMENTS_GENERATED",
+              effectiveStatus: "ASSIGNMENTS_GENERATED",
+              registrationClosed: true,
+              assignmentsGenerated: true,
             },
-            gameId: OPEN_STATUS.gameId,
-            registrationStatus: "REGISTERED",
-            participantCount: 5,
-            participantLimit: 5,
-            gameStatus: "ASSIGNMENTS_GENERATED",
-            effectiveStatus: "ASSIGNMENTS_GENERATED",
-            registrationClosed: true,
-            assignmentsGenerated: true,
-          },
-        }),
-        { status: 201, headers: { "Content-Type": "application/json" } }
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
       )
-    );
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              gameId: OPEN_STATUS.gameId,
+              participantName: "FinalGuest",
+              christmasChildName: "Clara",
+              assignmentStatus: "ASSIGNED",
+              contributionStatus: "NOT_STARTED",
+              canEditContribution: true,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
 
     render(<NameRegistration initialStatus={{ ...OPEN_STATUS, participantCount: 4 }} />);
 
@@ -237,6 +254,7 @@ describe("NameRegistration UI Component (Phase 4 F4.1)", () => {
         /Registration has automatically closed and locked/i
       );
       expect(screen.getByRole("status")).toHaveTextContent(/filled the final spot/i);
+      expect(screen.getByTestId("sealed-assignment-card")).toBeInTheDocument();
     });
   });
 
