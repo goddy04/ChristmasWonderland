@@ -4,6 +4,8 @@ import { useCallback, useMemo, useState } from "react";
 import { NameRegistration } from "@/components/participants/NameRegistration";
 import { ChristmasWorld } from "@/components/tree/ChristmasWorld";
 import { JourneyStepper } from "@/components/wonderland/JourneyStepper";
+import { RevealCountdownHud } from "@/components/wonderland/RevealCountdownHud";
+import { useServerCountdown } from "@/hooks/useServerCountdown";
 import { useTreeSync } from "@/hooks/useTreeSync";
 import {
   clearStoredParticipantSession,
@@ -38,11 +40,19 @@ export function WonderlandExperience({
     );
   }, []);
 
-  const { gameStatus, ornaments, networkError, refreshNow } = useTreeSync({
+  const { gameStatus, ornaments, serverOffsetMs, networkError, refreshNow } = useTreeSync({
     initialGameStatus: initialStatus,
     initialOrnaments,
     pollIntervalMs: 4000,
     onGameIdChanged: handleGameIdChanged,
+  });
+
+  const countdown = useServerCountdown({
+    revealAt: gameStatus.revealAt,
+    serverOffsetMs,
+    onRevealReached: () => {
+      void refreshNow();
+    },
   });
 
   const personalOrnament = useMemo(() => {
@@ -59,8 +69,10 @@ export function WonderlandExperience({
   const handleSelectOrnament = useCallback(
     (ornament: PublicTreeOrnamentDto) => {
       if (!gameStatus.isRevealAvailable) {
+        const remainingNote =
+          countdown && !countdown.isReached ? ` (opens in ${countdown.formatted})` : "";
         setSelectedOrnamentNotice(
-          `This ${ornament.ornamentDesign.name} is lovingly sealed for ${ornament.recipientName} until the scheduled Christmas reveal!`
+          `This ${ornament.ornamentDesign.name} is lovingly sealed for ${ornament.recipientName} until the scheduled Christmas reveal${remainingNote}.`
         );
         return;
       }
@@ -78,7 +90,7 @@ export function WonderlandExperience({
         );
       }
     },
-    [gameStatus.isRevealAvailable, participantSession]
+    [countdown, gameStatus.isRevealAvailable, participantSession]
   );
 
   return (
@@ -124,6 +136,14 @@ export function WonderlandExperience({
         effectiveStatus={gameStatus.effectiveStatus}
         isRegistered={participantSession !== null}
         hasPlacedOwnContribution={hasPlacedContribution}
+      />
+
+      {/* Server-Time-Calibrated Countdown HUD */}
+      <RevealCountdownHud
+        revealAt={gameStatus.revealAt}
+        countdown={countdown}
+        isRevealAvailable={gameStatus.isRevealAvailable}
+        effectiveStatus={gameStatus.effectiveStatus}
       />
 
       {/* Persistent Shared 3D Christmas Tree Centerpiece */}
