@@ -6,6 +6,7 @@ import { ConflictError, NotFoundError } from "@/lib/errors/app-error";
 import { logger } from "@/lib/logging/logger";
 import { validateParticipantName } from "@/lib/participants/name";
 import { generateSecretSantaDerangement } from "@/services/assignments/derangement";
+import { assertValidSecretSantaAssignments } from "@/services/assignments/validator";
 import { getOrCreateActiveGame } from "@/services/game/game-service";
 import {
   assertValidGameTransition,
@@ -154,11 +155,21 @@ export async function registerParticipant(
     const nextCount = currentCount + 1;
     let nextStatus: GameStatus = locked.status;
 
-    // F4.4 + F4.5: Automatically close registration and atomically generate uniform
-    // CSPRNG Secret Santa derangement assignments inside the same FOR UPDATE transaction
-    // the exact moment the N-th (final) participant fills the configured limit.
+    // F4.4 + F4.5 + F4.6: Automatically close registration, generate uniform CSPRNG
+    // derangement pairings, formally assert all non-self & 1-to-1 bijection invariants,
+    // and persist atomically inside the same FOR UPDATE transaction on the N-th slot.
     if (nextCount >= locked.participantLimit) {
       assertValidGameTransition(locked.status, GameStatus.ASSIGNMENTS_GENERATED);
+
+      const existingAssignmentsCount = await tx.assignment.count({
+        where: { gameId: locked.id },
+      });
+      if (existingAssignmentsCount > 0) {
+        throw new ConflictError(
+          "Secret Santa assignments have already been generated for this game.",
+          "REGISTRATION_CLOSED"
+        );
+      }
 
       const allParticipants = await tx.participant.findMany({
         where: { gameId: locked.id },
@@ -166,7 +177,9 @@ export async function registerParticipant(
         orderBy: { createdAt: "asc" },
       });
 
-      const pairs = generateSecretSantaDerangement(allParticipants.map((p) => p.id));
+      const participantIds = allParticipants.map((p) => p.id);
+      const pairs = generateSecretSantaDerangement(participantIds);
+      assertValidSecretSantaAssignments(participantIds, pairs);
 
       await tx.assignment.createMany({
         data: pairs.map((pair) => ({

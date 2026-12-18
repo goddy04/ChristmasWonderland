@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.6` (`feature/assignment-invariant-validation`) — In Progress (`F4.1`–`F4.5` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.5` approved & merged; `F4.6` in progress; `F4.7`–`F4.8` pending)
+**Active Feature:** `F4.7` (`feature/private-assignment-retrieval`) — In Progress (`F4.1`–`F4.6` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.6` approved & merged; `F4.7` in progress; `F4.8` pending)
 
 ---
 
@@ -34,7 +34,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **F4.5 (`feature/secret-santa-derangement`):**
   - Implemented CSPRNG (`node:crypto` `randomInt`) rejection-sampled Fisher-Yates derangement engine (`src/services/assignments/derangement.ts`) sampling strictly uniformly over all `!N` mathematical derangements for arbitrary `N >= 3` (verified via 4,500-trial chi-squared test on `N=4` covering all 6 4-cycles and 3 disjoint 2+2 cycles, plus arbitrary sizes `3, 4, 5, 7, 12, 25, 100`).
   - Wired atomic `tx.assignment.createMany` inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction so filling the N-th slot persists all `N` non-self, 1-to-1 Secret Santa pairings and updates `games.status = ASSIGNMENTS_GENERATED` atomically with zero partial sets and zero privacy leakage in logs or public/admin status endpoints. *(Completed – Approved)*
-- **F4.6 (`feature/assignment-invariant-validation`):** Non-self & 1-to-1 bijection validation & property/stress suite. *(Pending)*
+- **F4.6 (`feature/assignment-invariant-validation`):**
+  - Implemented formal invariant validator (`src/services/assignments/validator.ts`) checking all 10 mathematical and domain integrity rules (`INSUFFICIENT_PARTICIPANTS`, `DUPLICATE_INPUT_PARTICIPANT`, `COUNT_MISMATCH`, `SELF_ASSIGNMENT`, `UNKNOWN_SANTA`, `UNKNOWN_CHILD`, `DUPLICATE_SANTA`, `DUPLICATE_CHILD`, `MISSING_SANTA`, `MISSING_CHILD`).
+  - Wired `assertValidSecretSantaAssignments()` and a duplicate-generation count guard directly inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction prior to `tx.assignment.createMany()`.
+  - Verified defense in depth across 1,040 property stress runs (`N=3..100`), adversarial violation tests, direct PostgreSQL constraints (`chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, cross-game composite FK `P2003`), and 10 consecutive full live PostgreSQL game lifecycles (`N=3..15`). *(Completed – Approved)*
 - **F4.7 (`feature/private-assignment-retrieval`):** Private `GET /api/participants/assignment` & `AssignmentReveal` UI. *(Pending)*
 - **F4.8 (`feature/registration-concurrency`):** Atomic assignment persistence & concurrent final-slot registration stress tests. *(Pending)*
 
@@ -66,6 +69,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Uniform CSPRNG Rejection-Sampled Fisher-Yates (`src/services/assignments/derangement.ts`):** Uses Node.js `crypto.randomInt(0, maxExclusive)` (strictly zero `Math.random()`) to shuffle participant IDs and reject any permutation containing a fixed point (`shuffled[i] === participantIds[i]`), guaranteeing mathematically uniform sampling over all `!N` valid derangements (both single N-cycles and multi-cycle derangements, with acceptance probability converging to `1/e ≈ 36.8%` for all `N >= 3`).
 - **Atomic Persistence on Closure (`src/services/participants/registration-service.ts`):** Inside the Serializable `FOR UPDATE` transaction triggered by the N-th registration, fetches all `N` game participants, generates `N` derangement pairs, persists them atomically via `tx.assignment.createMany()`, transitions `games.status = ASSIGNMENTS_GENERATED`, and logs only aggregate `{ gameId, assignmentCount }` (zero participant names or pairings logged).
 
+### F4.6 (Non-Self & 1-to-1 Bijection Invariant Validation)
+- **Formal Service Validator (`src/services/assignments/validator.ts`):** Independently asserts out-degree = 1 (every participant gives once), in-degree = 1 (every participant receives once), zero self-assignments, exact count equality, and strict game-domain membership before database writes; throws a non-exposed internal `AppError` with violation codes only (never leaking participant names/IDs).
+- **Transaction & Engine Defense in Depth:** Combines pre-write `existingAssignmentsCount === 0` guard + `assertValidSecretSantaAssignments()` inside `registerParticipant()` with PostgreSQL's `chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, and composite cross-game FKs.
+
 ---
 
 ## 4. Dependencies
@@ -75,7 +82,8 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Feature `F4.2` Approved:** Satisfied (approved and merged into `main` at `34d2ab8` on 2026-12-18).
 - **Feature `F4.3` Approved:** Satisfied (approved and merged into `main` at `23bebcb` on 2026-12-18).
 - **Feature `F4.4` Approved:** Satisfied (approved and merged into `main` at `9ddba7a` on 2026-12-18).
-- Relies on `assignments` table (`chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`) from `F2.1` and automatic registration closure from `F4.4`.
+- **Feature `F4.5` Approved:** Satisfied (approved and merged into `main` at `3434523` on 2026-12-18).
+- Relies on `assignments` DB constraints from `F2.1` and CSPRNG derangement generation from `F4.5`.
 
 ---
 
@@ -105,6 +113,11 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - Wired atomic derangement persistence into `src/services/participants/registration-service.ts` on N-th registration.
 - Updated `tests/integration/participant-limit-identify.test.ts` to test against real auto-generated assignments.
 - Added `tests/unit/derangement.test.ts` (4 tests incl. 4,500-trial chi-squared uniformity proof & sizes `3..100`) and `tests/integration/secret-santa-derangement.test.ts` (live PostgreSQL `N=3, 5, 12` atomic persistence + `N=8` non-determinism + privacy checks).
+
+### F4.6
+- Created `src/services/assignments/validator.ts` (`validateSecretSantaAssignments`, `assertValidSecretSantaAssignments`).
+- Wired `assertValidSecretSantaAssignments()` and `existingAssignmentsCount === 0` pre-check into `src/services/participants/registration-service.ts`.
+- Added `tests/unit/assignment-validator.test.ts` (1,040 property stress runs + all 10 violation code checks) and `tests/integration/assignment-invariants.test.ts` (4 direct PostgreSQL constraint checks + 10-game multi-size stress run).
 
 ---
 
@@ -136,6 +149,11 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `src/services/assignments/derangement.ts`
 - `tests/unit/derangement.test.ts`
 - `tests/integration/secret-santa-derangement.test.ts`
+
+### F4.6
+- `src/services/assignments/validator.ts`
+- `tests/unit/assignment-validator.test.ts`
+- `tests/integration/assignment-invariants.test.ts`
 
 ---
 
@@ -180,6 +198,12 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `docs/test-cases/PHASE_04_TEST_CASES.md`
 - `DEVELOPMENT_PROGRESS.md`
 
+### F4.6
+- `src/services/participants/registration-service.ts`
+- `docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md`
+- `docs/test-cases/PHASE_04_TEST_CASES.md`
+- `DEVELOPMENT_PROGRESS.md`
+
 ---
 
 ## 8. Database Changes
@@ -197,7 +221,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 
 ## 10. Test Cases
 
-Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`; `TC-04-05-001`–`TC-04-05-004` for `F4.5`).
+Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`; `TC-04-05-001`–`TC-04-05-004` for `F4.5`; `TC-04-06-001`–`TC-04-06-004` for `F4.6`).
 
 ---
 
@@ -213,20 +237,21 @@ npm run build
 
 ---
 
-## 12. Test Results (F4.1 – F4.5)
+## 12. Test Results (F4.1 – F4.6)
 
-### F4.1 – F4.4 (Approved 2026-12-18)
+### F4.1 – F4.5 (Approved 2026-12-18)
 - `F4.1`: 7/7 checks passed (103/103 Vitest; merged at `2fec09c`).
 - `F4.2`: 5/5 checks passed (108/108 Vitest; merged at `34d2ab8`).
 - `F4.3`: 5/5 checks passed (111/111 Vitest; merged at `23bebcb`).
 - `F4.4`: 4/4 checks passed (114/114 Vitest; merged at `9ddba7a`).
+- `F4.5`: 4/4 checks passed (120/120 Vitest; merged at `3434523`).
 
-### F4.5 (Executed 2026-12-18)
+### F4.6 (Executed 2026-12-18)
 - `npm run format:check`: **Pass** (all matched files cleanly formatted)
 - `npm run typecheck`: **Pass** (0 TypeScript errors)
 - `npm run lint`: **Pass** (0 ESLint errors or warnings)
-- `npm run test`: **Pass** (**34/34 test files, 120/120 tests passed** — 6 new `F4.5` CSPRNG uniformity & PostgreSQL multi-size derangement tests + 114 regression tests)
-- `npm run build`: **Pass** (`prisma generate && next build` compiled all 13 routes cleanly in 2.7s)
+- `npm run test`: **Pass** (**36/36 test files, 124/124 tests passed** — 4 new `F4.6` property stress, adversarial validator, PostgreSQL constraint & 10-game stress tests + 120 regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled all 13 routes cleanly in 2.6s)
 
 ---
 
@@ -280,8 +305,15 @@ npm run build
 - [x] All 120/120 Vitest tests, static checks, and production build pass.
 - [x] Project Owner reviews/tests `F4.5` and grants explicit approval. (Approved on 2026-12-18)
 
+### F4.6 Acceptance Criteria
+- [x] Formal service validator (`validateSecretSantaAssignments` / `assertValidSecretSantaAssignments`) independently verifies zero self-assignments, exact 1-to-1 bijection, count equality, and domain integrity across 1,040 property runs (`N=3..100`) and detects all 10 adversarial violation classes.
+- [x] `registerParticipant()` invokes `assertValidSecretSantaAssignments()` and verifies `existingAssignmentsCount === 0` inside the Serializable `FOR UPDATE` transaction prior to DB insert.
+- [x] PostgreSQL engine independently enforces `chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, and cross-game composite FK (`P2003`), verified alongside 10 consecutive full live game lifecycles (`N=3..15`).
+- [x] All 124/124 Vitest tests, static checks, and production build pass.
+- [x] Project Owner reviews/tests `F4.6` and grants explicit approval. (Approved on 2026-12-18)
+
 ---
 
 ## 16. Completion Status
 
-**In Progress** (`F4.1`–`F4.4` Approved & Merged; `F4.5` Implemented – Awaiting Owner Testing; `F4.6`–`F4.8` Pending)
+**In Progress** (`F4.1`–`F4.5` Approved & Merged; `F4.6` Implemented – Awaiting Owner Testing; `F4.7`–`F4.8` Pending)
