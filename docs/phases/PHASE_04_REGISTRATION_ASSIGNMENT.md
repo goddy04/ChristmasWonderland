@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.7` (`feature/private-assignment-retrieval`) — Implemented – Awaiting Owner Testing (`F4.1`–`F4.6` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.6` approved & merged; `F4.7` implemented & verified; `F4.8` pending)
+**Active Feature:** `F4.8` (`feature/registration-concurrency`) — In Progress (`F4.1`–`F4.7` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.7` approved & merged; `F4.8` in progress)
 
 ---
 
@@ -41,7 +41,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **F4.7 (`feature/private-assignment-retrieval`):**
   - Implemented `X-Participant-Name` Unicode-safe header helper (`src/lib/participants/identity-header.ts`), private assignment service (`src/services/assignments/assignment-service.ts`), and `GET /api/participants/assignment` (`200 OK`, `Cache-Control: no-store`).
   - Queries strictly by `assignmentAsSanta` for the requesting participant — NEVER exposes any other participant's assignment, never reveals who is assigned to the requester, and enforces `400 MISSING_PARTICIPANT_IDENTITY`, `404 PARTICIPANT_NOT_FOUND`, and `409 ASSIGNMENTS_NOT_READY`.
-  - Built festive wax-sealed `AssignmentReveal` UI mounted inside `NameRegistration`'s post-registration screen with over-the-shoulder click-to-reveal protection, luxury parchment reveal card, contribution progress badge, and **Hide Name** privacy toggle. *(Implemented – Awaiting Owner Testing)*
+  - Built festive wax-sealed `AssignmentReveal` UI mounted inside `NameRegistration`'s post-registration screen with over-the-shoulder click-to-reveal protection, luxury parchment reveal card, contribution progress badge, and **Hide Name** privacy toggle. *(Completed – Approved)*
 - **F4.8 (`feature/registration-concurrency`):** Atomic assignment persistence & concurrent final-slot registration stress tests. *(Pending)*
 
 ---
@@ -344,7 +344,7 @@ npm run build
 - [x] Returns ONLY the requesting participant's own assigned Christmas child (`Cache-Control: no-store`); complete assignment map and other participants' pairings never leave the server.
 - [x] Festive `AssignmentReveal` screen keeps the assigned name shielded behind a wax seal until clicked, reveals only the requester's assigned child on luxury parchment, and lets the user re-hide the name anytime.
 - [x] All 128/128 Vitest tests, static checks, production build, and live built-server probes pass.
-- [ ] Project Owner tests `F4.7` in the live running application and grants explicit approval.
+- [x] Project Owner tests `F4.7` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
