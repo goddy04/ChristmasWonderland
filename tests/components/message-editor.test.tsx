@@ -127,4 +127,57 @@ describe("MessageEditor and MessagePreview components (F5.1)", () => {
     expect(screen.getByLabelText("Your Christmas Letter")).toBeDisabled();
     expect(screen.queryByRole("button", { name: /Save Letter/i })).not.toBeInTheDocument();
   });
+
+  it("uses PATCH for existing drafts and locks editor immediately on 409 REVEAL_ALREADY_STARTED", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              gameId: "game-1",
+              christmasChildName: "Clara",
+              contribution: {
+                id: "contrib-1",
+                messageContent: "Existing draft",
+                alias: "Snowy Elf",
+                ornamentDesignId: null,
+                treeSlotIndex: null,
+                submittedAt: null,
+                updatedAt: "2026-12-20T12:00:00.000Z",
+              },
+              canEdit: true,
+              effectiveStatus: "ASSIGNMENTS_GENERATED",
+            },
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: false,
+            error: {
+              code: "REVEAL_ALREADY_STARTED",
+              message: "The Christmas reveal has already begun.",
+            },
+          }),
+          { status: 409 }
+        )
+      );
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<MessageEditor participantName="Godwin" />);
+    expect(await screen.findByDisplayValue("Existing draft")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Update Letter Draft" }));
+
+    expect(await screen.findByTestId("contribution-locked-banner")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/contributions",
+      expect.objectContaining({ method: "PATCH" })
+    );
+  });
 });

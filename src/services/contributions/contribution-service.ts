@@ -2,8 +2,11 @@ import { GameStatus, Prisma, type PrismaClient } from "@prisma/client";
 import { systemClock, type Clock } from "@/lib/clock/clock";
 import { getPrismaClient } from "@/lib/db/prisma";
 import { lockActiveGameRow, withSerializableRetry } from "@/lib/db/transactions";
-import { validateCreateContributionInput } from "@/lib/contributions/validation";
-import { ConflictError, NotFoundError } from "@/lib/errors/app-error";
+import {
+  validateCreateContributionInput,
+  validatePatchContributionInput,
+} from "@/lib/contributions/validation";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors/app-error";
 import { logger } from "@/lib/logging/logger";
 import { validateParticipantName } from "@/lib/participants/name";
 import { getOrCreateActiveGame } from "@/services/game/game-service";
@@ -374,6 +377,217 @@ export async function createContribution(
 
   // Never log message content, alias, or participant names
   logger.info("contributions.created", {
+    gameId: result.gameId,
+    submitted: result.contribution.submittedAt !== null,
+    treeSlotIndex: result.contribution.treeSlotIndex,
+    gameStatus: result.gameStatus,
+  });
+
+  return {
+    contribution: result.contribution,
+    gameStatus: result.gameStatus,
+    effectiveStatus: result.effectiveStatus,
+  };
+}
+
+/**
+ * Updates the requesting participant's OWN existing draft or submitted contribution
+ * strictly BEFORE server UTC reveal time (`revealAt`).
+ *
+ * Enforces:
+ * - Strict ownership (`assignment.santaParticipantId === requester.id`).
+ * - Server UTC reveal-time edit lock (`409 REVEAL_ALREADY_STARTED`).
+ * - Submitted contributions cannot revert to draft and preserve their `treeSlotIndex`.
+ * - Transitioning a draft to submitted allocates a unique `treeSlotIndex` and syncs game status.
+ */
+export async function updateContribution(
+  rawInput: unknown,
+  options: ContributionServiceOptions = {}
+): Promise<CreateContributionResponse> {
+  const prisma = options.prisma ?? getPrismaClient();
+  const clock = options.clock ?? systemClock;
+
+  const validated = validatePatchContributionInput(rawInput);
+  const { normalizedName } = validateParticipantName(validated.participantName);
+
+  await getOrCreateActiveGame(prisma);
+
+  const result = await withSerializableRetry(prisma, async (tx) => {
+    const locked = await lockActiveGameRow(tx);
+    if (!locked) {
+      throw new ConflictError(
+        "The Christmas Wonderland event is not ready yet.",
+        "GAME_NOT_CONFIGURED"
+      );
+    }
+
+    if (!hasAssignmentsGenerated(locked.status)) {
+      throw new ConflictError(
+        "Secret Santa assignments are not ready yet. Waiting for all participants to join.",
+        "ASSIGNMENTS_NOT_READY"
+      );
+    }
+
+    const effectiveBefore = computeEffectiveGameStatus(locked.status, locked.revealAt, clock);
+    if (!canSubmitOrEditContribution(effectiveBefore)) {
+      throw new ConflictError(
+        "The Christmas reveal has already begun. Messages and ornaments are now locked.",
+        "REVEAL_ALREADY_STARTED"
+      );
+    }
+
+    const participant = await tx.participant.findUnique({
+      where: {
+        gameId_normalizedName: {
+          gameId: locked.id,
+          normalizedName,
+        },
+      },
+      select: {
+        id: true,
+        assignmentAsSanta: {
+          select: {
+            id: true,
+            childParticipant: {
+              select: {
+                displayName: true,
+              },
+            },
+            contribution: {
+              select: {
+                id: true,
+                messageContent: true,
+                alias: true,
+                ornamentDesignId: true,
+                treeSlotIndex: true,
+                submittedAt: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!participant) {
+      throw new NotFoundError(
+        "We couldn't find your registration in the current Christmas Wonderland event.",
+        "PARTICIPANT_NOT_FOUND"
+      );
+    }
+
+    if (!participant.assignmentAsSanta) {
+      throw new ConflictError(
+        "Your Secret Santa assignment is not ready yet.",
+        "ASSIGNMENTS_NOT_READY"
+      );
+    }
+
+    const existing = participant.assignmentAsSanta.contribution;
+    if (!existing) {
+      throw new NotFoundError(
+        "No existing Christmas letter was found to update. Save your first letter draft first.",
+        "CONTRIBUTION_NOT_FOUND"
+      );
+    }
+
+    const wasSubmitted = existing.submittedAt !== null;
+
+    if (wasSubmitted && validated.submit === false) {
+      throw new ValidationError(
+        "Once your ornament is placed on the Christmas tree, it cannot be reverted to an unsubmitted draft.",
+        { field: "submit", reason: "CANNOT_UNSUBMIT" }
+      );
+    }
+
+    const nextOrnamentDesignId = validated.hasOrnamentDesignIdField
+      ? validated.ornamentDesignId
+      : existing.ornamentDesignId;
+
+    if (wasSubmitted && !nextOrnamentDesignId) {
+      throw new ValidationError("A placed ornament must keep a valid ornament design.", {
+        field: "ornamentDesignId",
+        reason: "REQUIRED_FOR_SUBMIT",
+      });
+    }
+
+    const willSubmitNow = !wasSubmitted && validated.submit === true;
+
+    if (willSubmitNow && !nextOrnamentDesignId) {
+      throw new ValidationError(
+        "Please choose a Christmas ornament before placing it on the tree.",
+        { field: "ornamentDesignId", reason: "REQUIRED_FOR_SUBMIT" }
+      );
+    }
+
+    if (validated.hasOrnamentDesignIdField && nextOrnamentDesignId !== null) {
+      const design = await tx.ornamentDesign.findFirst({
+        where: {
+          id: nextOrnamentDesignId,
+          active: true,
+        },
+        select: { id: true },
+      });
+
+      if (!design) {
+        throw new NotFoundError(
+          "The chosen ornament design is not available in our collection.",
+          "ORNAMENT_DESIGN_NOT_FOUND"
+        );
+      }
+    }
+
+    const nextTreeSlotIndex = willSubmitNow
+      ? await allocateNextTreeSlotIndex(tx, locked.id)
+      : existing.treeSlotIndex;
+    const nextSubmittedAt = willSubmitNow ? clock.now() : existing.submittedAt;
+
+    const updated = await tx.contribution.update({
+      where: {
+        id: existing.id,
+      },
+      data: {
+        messageContent: validated.messageContent ?? existing.messageContent,
+        alias: validated.alias ?? existing.alias,
+        ornamentDesignId: nextOrnamentDesignId,
+        treeSlotIndex: nextTreeSlotIndex,
+        submittedAt: nextSubmittedAt,
+      },
+      select: {
+        id: true,
+        messageContent: true,
+        alias: true,
+        ornamentDesignId: true,
+        treeSlotIndex: true,
+        submittedAt: true,
+        updatedAt: true,
+      },
+    });
+
+    const nextGameStatus =
+      willSubmitNow || wasSubmitted
+        ? await syncGameStatusAfterSubmission(tx, locked.id, locked.status, locked.participantLimit)
+        : locked.status;
+
+    const effectiveAfter = computeEffectiveGameStatus(nextGameStatus, locked.revealAt, clock);
+
+    return {
+      gameId: locked.id,
+      contribution: {
+        id: updated.id,
+        recipientName: participant.assignmentAsSanta.childParticipant.displayName,
+        messageContent: updated.messageContent,
+        alias: updated.alias,
+        ornamentDesignId: updated.ornamentDesignId,
+        treeSlotIndex: updated.treeSlotIndex,
+        submittedAt: updated.submittedAt ? updated.submittedAt.toISOString() : null,
+        updatedAt: updated.updatedAt.toISOString(),
+      },
+      gameStatus: nextGameStatus,
+      effectiveStatus: effectiveAfter,
+    };
+  });
+
+  logger.info("contributions.updated", {
     gameId: result.gameId,
     submitted: result.contribution.submittedAt !== null,
     treeSlotIndex: result.contribution.treeSlotIndex,

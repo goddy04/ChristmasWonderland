@@ -150,3 +150,45 @@ export function validateCreateContributionInput(raw: unknown): ValidatedCreateCo
     submit,
   };
 }
+
+export const patchContributionInputSchema = z.object({
+  participantName: z.string({
+    required_error: "Participant name is required.",
+    invalid_type_error: "Participant name must be a string.",
+  }),
+  messageContent: z.string().optional(),
+  alias: z.string().optional(),
+  ornamentDesignId: z.string().nullable().optional(),
+  submit: z.boolean().optional(),
+});
+
+export interface ValidatedPatchContributionInput {
+  readonly participantName: string;
+  readonly messageContent?: string;
+  readonly alias?: string;
+  readonly hasOrnamentDesignIdField: boolean;
+  readonly ornamentDesignId: string | null;
+  readonly submit?: boolean;
+}
+
+export function validatePatchContributionInput(raw: unknown): ValidatedPatchContributionInput {
+  const parsed = patchContributionInputSchema.parse(raw);
+
+  const hasMessage = parsed.messageContent !== undefined;
+  const hasAlias = parsed.alias !== undefined;
+  const hasOrnament = parsed.ornamentDesignId !== undefined;
+  const hasSubmit = parsed.submit !== undefined;
+
+  if (!hasMessage && !hasAlias && !hasOrnament && !hasSubmit) {
+    throw new ValidationError("Please provide at least one field to update.");
+  }
+
+  return {
+    participantName: parsed.participantName,
+    messageContent: hasMessage ? validateMessageContent(parsed.messageContent!) : undefined,
+    alias: hasAlias ? validateAlias(parsed.alias!) : undefined,
+    hasOrnamentDesignIdField: hasOrnament,
+    ornamentDesignId: hasOrnament ? sanitizeOrnamentDesignId(parsed.ornamentDesignId) : null,
+    submit: parsed.submit,
+  };
+}
