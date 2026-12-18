@@ -1,0 +1,148 @@
+import { GameStatus, Prisma, type PrismaClient } from "@prisma/client";
+import { systemClock, type Clock } from "@/lib/clock/clock";
+import { getPrismaClient } from "@/lib/db/prisma";
+import { lockActiveGameRow, withSerializableRetry } from "@/lib/db/transactions";
+import { ConflictError } from "@/lib/errors/app-error";
+import { validateParticipantName } from "@/lib/participants/name";
+import { getOrCreateActiveGame } from "@/services/game/game-service";
+import { computeEffectiveGameStatus, hasAssignmentsGenerated } from "@/services/game/state-machine";
+
+export interface RegisterParticipantInput {
+  readonly name: string;
+}
+
+export interface RegisterParticipantResult {
+  readonly participant: {
+    readonly id: string;
+    readonly displayName: string;
+  };
+  readonly gameId: string;
+  readonly registrationStatus: "REGISTERED";
+  readonly participantCount: number;
+  readonly participantLimit: number;
+  readonly gameStatus: GameStatus;
+  readonly effectiveStatus: GameStatus;
+  readonly assignmentsGenerated: boolean;
+}
+
+export interface RegisterParticipantOptions {
+  readonly prisma?: PrismaClient;
+  readonly clock?: Clock;
+}
+
+/**
+ * Registers a unique participant by name inside a Serializable PostgreSQL
+ * transaction holding an exclusive row lock on the active game.
+ *
+ * Enforces:
+ * - Valid trimmed display name & normalized uniqueness key
+ * - Active game configured and in REGISTRATION_OPEN
+ * - Never exceeds configured participantLimit
+ * - Rejects duplicate normalized names cleanly (service check + PostgreSQL unique constraint)
+ */
+export async function registerParticipant(
+  input: RegisterParticipantInput,
+  options: RegisterParticipantOptions = {}
+): Promise<RegisterParticipantResult> {
+  const prisma = options.prisma ?? getPrismaClient();
+  const clock = options.clock ?? systemClock;
+
+  const { displayName, normalizedName } = validateParticipantName(input.name);
+
+  // Ensure an active game row exists before acquiring FOR UPDATE lock
+  await getOrCreateActiveGame(prisma);
+
+  return withSerializableRetry(prisma, async (tx) => {
+    const locked = await lockActiveGameRow(tx);
+    if (!locked) {
+      throw new ConflictError(
+        "No active Christmas Wonderland game is currently available.",
+        "GAME_NOT_CONFIGURED"
+      );
+    }
+
+    if (locked.status === GameStatus.SETUP || locked.participantLimit === null) {
+      throw new ConflictError(
+        "This Christmas Wonderland event has not been configured by the host yet. Please check back soon.",
+        "GAME_NOT_CONFIGURED"
+      );
+    }
+
+    if (locked.status !== GameStatus.REGISTRATION_OPEN) {
+      throw new ConflictError(
+        "Registration is now closed for this Christmas Wonderland event.",
+        "REGISTRATION_CLOSED"
+      );
+    }
+
+    const existingDuplicate = await tx.participant.findUnique({
+      where: {
+        gameId_normalizedName: {
+          gameId: locked.id,
+          normalizedName,
+        },
+      },
+      select: { id: true },
+    });
+
+    if (existingDuplicate) {
+      throw new ConflictError(
+        "That name is already registered in this Christmas Wonderland event. Please enter a unique name.",
+        "DUPLICATE_PARTICIPANT_NAME",
+        { field: "name" }
+      );
+    }
+
+    const currentCount = await tx.participant.count({
+      where: { gameId: locked.id },
+    });
+
+    if (currentCount >= locked.participantLimit) {
+      throw new ConflictError(
+        "Registration is now closed because all participant spots have been filled.",
+        "REGISTRATION_CLOSED"
+      );
+    }
+
+    let created: { readonly id: string; readonly displayName: string };
+    try {
+      created = await tx.participant.create({
+        data: {
+          gameId: locked.id,
+          displayName,
+          normalizedName,
+        },
+        select: {
+          id: true,
+          displayName: true,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictError(
+          "That name is already registered in this Christmas Wonderland event. Please enter a unique name.",
+          "DUPLICATE_PARTICIPANT_NAME",
+          { field: "name" }
+        );
+      }
+      throw error;
+    }
+
+    const nextCount = currentCount + 1;
+    const effectiveStatus = computeEffectiveGameStatus(locked.status, locked.revealAt, clock);
+
+    return {
+      participant: {
+        id: created.id,
+        displayName: created.displayName,
+      },
+      gameId: locked.id,
+      registrationStatus: "REGISTERED",
+      participantCount: nextCount,
+      participantLimit: locked.participantLimit,
+      gameStatus: locked.status,
+      effectiveStatus,
+      assignmentsGenerated: hasAssignmentsGenerated(locked.status),
+    };
+  });
+}
