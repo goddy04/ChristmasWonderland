@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageEditor } from "@/components/contributions/MessageEditor";
 import { OrnamentSelector } from "@/components/ornaments/OrnamentSelector";
@@ -54,6 +54,11 @@ export function AssignmentReveal({
   const [justPlacedBanner, setJustPlacedBanner] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const prefersReduced = useReducedMotion();
+  const onSessionInvalidRef = useRef(onSessionInvalid);
+
+  useEffect(() => {
+    onSessionInvalidRef.current = onSessionInvalid;
+  }, [onSessionInvalid]);
 
   const loadAssignment = useCallback(async () => {
     setIsLoading(true);
@@ -72,7 +77,7 @@ export function AssignmentReveal({
 
       if (!response.ok || !payload.ok || !payload.data) {
         if (payload.error?.code === "PARTICIPANT_NOT_FOUND") {
-          onSessionInvalid?.();
+          onSessionInvalidRef.current?.();
           return;
         }
         setErrorMessage(
@@ -87,7 +92,7 @@ export function AssignmentReveal({
     } finally {
       setIsLoading(false);
     }
-  }, [onSessionInvalid, participantName]);
+  }, [participantName]);
 
   useEffect(() => {
     setIsRevealed(false);
@@ -268,9 +273,9 @@ export function AssignmentReveal({
                 setAssignment((prev) =>
                   prev
                     ? {
-                        ...prev,
-                        contributionStatus: hasSubmitted ? "SUBMITTED" : "DRAFT",
-                      }
+                      ...prev,
+                      contributionStatus: hasSubmitted ? "SUBMITTED" : "DRAFT",
+                    }
                     : prev
                 );
               }}
@@ -307,9 +312,9 @@ export function AssignmentReveal({
                 setAssignment((prev) =>
                   prev
                     ? {
-                        ...prev,
-                        contributionStatus: "SUBMITTED",
-                      }
+                      ...prev,
+                      contributionStatus: "SUBMITTED",
+                    }
                     : prev
                 );
                 onOrnamentPlaced?.();

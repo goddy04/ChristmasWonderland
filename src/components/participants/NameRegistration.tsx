@@ -89,6 +89,11 @@ export function NameRegistration({
   const [isReturningSession, setIsReturningSession] = useState(false);
   const [viewerTimezone, setViewerTimezone] = useState<string>("UTC");
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const onSessionChangeRef = useRef(onSessionChange);
+
+  useEffect(() => {
+    onSessionChangeRef.current = onSessionChange;
+  }, [onSessionChange]);
 
   const isRegistrationClosed = status.status !== "SETUP" && status.status !== "REGISTRATION_OPEN";
   const isRegistrationOpenWithSpots =
@@ -109,18 +114,15 @@ export function NameRegistration({
   useEffect(() => {
     const restored = loadStoredParticipantSession(status.gameId);
     setSession(restored);
-    onSessionChange?.(restored);
+    onSessionChangeRef.current?.(restored);
     setViewerTimezone(getDefaultBrowserTimeZone());
-  }, [onSessionChange, status.gameId]);
+  }, [status.gameId]);
 
   // Notify parent when session updates
-  const updateSession = useCallback(
-    (next: StoredParticipantSession | null) => {
-      setSession(next);
-      onSessionChange?.(next);
-    },
-    [onSessionChange]
-  );
+  const updateSession = useCallback((next: StoredParticipantSession | null) => {
+    setSession(next);
+    onSessionChangeRef.current?.(next);
+  }, []);
 
   // Refocus the name input once re-enabled after a duplicate-name conflict
   useEffect(() => {
