@@ -137,7 +137,10 @@ describe("NameRegistration UI Component (Phase 4 F4.1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Join Christmas Wonderland/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(/already registered/i);
+      const alert = screen.getByTestId("duplicate-name-alert");
+      expect(alert).toHaveTextContent(/already registered/i);
+      expect(alert).toHaveTextContent(/ignoring letter case and extra spaces/i);
+      expect(screen.getByLabelText(/Your Name/i)).toHaveFocus();
     });
   });
 });
