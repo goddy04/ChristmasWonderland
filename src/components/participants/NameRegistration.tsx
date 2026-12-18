@@ -16,11 +16,25 @@ import {
 } from "@/lib/participants/name";
 import { formatDateTimeInZone, getDefaultBrowserTimeZone } from "@/lib/time/timezone";
 import type { PublicGameStatusResponse } from "@/services/game/game-service";
-import type { RegisterParticipantResult } from "@/services/participants/registration-service";
+import type {
+  IdentifyParticipantResult,
+  RegisterParticipantResult,
+} from "@/services/participants/registration-service";
+
+type EntryMode = "register" | "identify";
 
 interface RegisterApiResponse {
   readonly ok: boolean;
   readonly data?: RegisterParticipantResult;
+  readonly error?: {
+    readonly code?: string;
+    readonly message?: string;
+  };
+}
+
+interface IdentifyApiResponse {
+  readonly ok: boolean;
+  readonly data?: IdentifyParticipantResult;
   readonly error?: {
     readonly code?: string;
     readonly message?: string;
@@ -50,14 +64,23 @@ function computePercent(current: number, limit: number | null): number {
 export function NameRegistration({ initialStatus }: NameRegistrationProps) {
   const [status, setStatus] = useState<PublicGameStatusResponse>(initialStatus);
   const [session, setSession] = useState<StoredParticipantSession | null>(null);
+  const [entryMode, setEntryMode] = useState<EntryMode>("register");
   const [nameInput, setNameInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [justRegisteredMessage, setJustRegisteredMessage] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [isReturningSession, setIsReturningSession] = useState(false);
   const [viewerTimezone, setViewerTimezone] = useState<string>("UTC");
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isRegistrationOpenWithSpots =
+    status.status === "REGISTRATION_OPEN" &&
+    status.participantLimit !== null &&
+    status.participantCount < status.participantLimit;
+
+  const activeMode: EntryMode = isRegistrationOpenWithSpots ? entryMode : "identify";
 
   // Hydrate persisted participant identity scoped strictly to the active gameId
   useEffect(() => {
@@ -76,6 +99,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
   const refreshPublicStatus = useCallback(async () => {
     setIsRefreshing(true);
     setErrorMessage(null);
+    setErrorCode(null);
 
     try {
       const response = await fetch("/api/game/status", {
@@ -93,11 +117,21 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
     }
   }, []);
 
+  function switchMode(nextMode: EntryMode, preserveInput = false) {
+    setEntryMode(nextMode);
+    setErrorMessage(null);
+    setErrorCode(null);
+    setStatusBanner(null);
+    if (!preserveInput) {
+      setNameInput("");
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
     setErrorCode(null);
-    setJustRegisteredMessage(null);
+    setStatusBanner(null);
 
     const cleaned = sanitizeParticipantDisplayName(nameInput);
     if (cleaned.length < PARTICIPANT_NAME_MIN_LENGTH) {
@@ -117,57 +151,101 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/participants/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ name: cleaned }),
-      });
+      if (activeMode === "register") {
+        const response = await fetch("/api/participants/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ name: cleaned }),
+        });
 
-      const payload = (await response.json()) as RegisterApiResponse;
+        const payload = (await response.json()) as RegisterApiResponse;
 
-      if (!response.ok || !payload.ok || !payload.data) {
-        const nextCode = payload.error?.code ?? null;
-        setErrorCode(nextCode);
-        setErrorMessage(
-          payload.error?.message ?? "Unable to complete registration. Please check your name."
+        if (!response.ok || !payload.ok || !payload.data) {
+          setErrorCode(payload.error?.code ?? null);
+          setErrorMessage(
+            payload.error?.message ?? "Unable to complete registration. Please check your name."
+          );
+          return;
+        }
+
+        const registered = payload.data;
+        const nextSession: StoredParticipantSession = {
+          gameId: registered.gameId,
+          participantId: registered.participant.id,
+          displayName: registered.participant.displayName,
+        };
+
+        saveStoredParticipantSession(nextSession);
+        setSession(nextSession);
+        setIsReturningSession(false);
+        setNameInput("");
+        setStatusBanner(
+          `Welcome to Christmas Wonderland, ${registered.participant.displayName}! Your spot is saved.`
         );
-        return;
+        setStatus((prev) => ({
+          ...prev,
+          gameId: registered.gameId,
+          status: registered.gameStatus,
+          effectiveStatus: registered.effectiveStatus,
+          participantCount: registered.participantCount,
+          participantLimit: registered.participantLimit,
+        }));
+      } else {
+        const response = await fetch("/api/participants/identify", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ name: cleaned }),
+        });
+
+        const payload = (await response.json()) as IdentifyApiResponse;
+
+        if (!response.ok || !payload.ok || !payload.data) {
+          setErrorCode(payload.error?.code ?? null);
+          setErrorMessage(
+            payload.error?.message ?? "We couldn't find that name in this event. Check spelling."
+          );
+          return;
+        }
+
+        const identified = payload.data;
+        const nextSession: StoredParticipantSession = {
+          gameId: identified.gameId,
+          participantId: identified.participant.id,
+          displayName: identified.participant.displayName,
+        };
+
+        saveStoredParticipantSession(nextSession);
+        setSession(nextSession);
+        setIsReturningSession(true);
+        setNameInput("");
+        setStatusBanner(
+          `Welcome back, ${identified.participant.displayName}! Your registration has been restored.`
+        );
+        setStatus((prev) => ({
+          ...prev,
+          gameId: identified.gameId,
+          status: identified.gameStatus,
+          effectiveStatus: identified.effectiveStatus,
+          participantCount: identified.participantCount,
+          participantLimit: identified.participantLimit,
+        }));
       }
-
-      const registered = payload.data;
-      const nextSession: StoredParticipantSession = {
-        gameId: registered.gameId,
-        participantId: registered.participant.id,
-        displayName: registered.participant.displayName,
-      };
-
-      saveStoredParticipantSession(nextSession);
-      setSession(nextSession);
-      setNameInput("");
-      setJustRegisteredMessage(
-        `Welcome to Christmas Wonderland, ${registered.participant.displayName}! Your spot is saved.`
-      );
-      setStatus((prev) => ({
-        ...prev,
-        gameId: registered.gameId,
-        status: registered.gameStatus,
-        effectiveStatus: registered.effectiveStatus,
-        participantCount: registered.participantCount,
-        participantLimit: registered.participantLimit,
-      }));
     } catch {
-      setErrorMessage("Network error while registering. Please try again.");
+      setErrorMessage("Network error while contacting Christmas Wonderland. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  function handleRegisterAnother() {
+  function handleSwitchParticipant() {
     clearStoredParticipantSession();
     setSession(null);
-    setJustRegisteredMessage(null);
+    setIsReturningSession(false);
+    setStatusBanner(null);
     setErrorMessage(null);
     setErrorCode(null);
     setNameInput("");
@@ -178,10 +256,6 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
     status.participantLimit !== null
       ? Math.max(0, status.participantLimit - status.participantCount)
       : 0;
-  const isRegistrationOpenWithSpots =
-    status.status === "REGISTRATION_OPEN" &&
-    status.participantLimit !== null &&
-    status.participantCount < status.participantLimit;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
@@ -258,7 +332,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
         </div>
       </FestiveCard>
 
-      {/* Primary Registration / Confirmation Card */}
+      {/* Primary Registration / Resume / Confirmation Card */}
       {status.status === "SETUP" ? (
         <FestiveCard as="section" ariaLabelledBy="setup-waiting-heading" className="text-center">
           <p className="text-xs font-semibold tracking-[0.24em] text-gold-shimmer uppercase">
@@ -293,12 +367,12 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
         </FestiveCard>
       ) : session ? (
         <FestiveCard as="section" ariaLabelledBy="registered-welcome-heading">
-          {justRegisteredMessage ? (
+          {statusBanner ? (
             <div
               role="status"
               className="mb-5 rounded-xl border border-warm-gold/60 bg-evergreen-pine/80 px-4 py-3 text-sm text-champagne-ivory"
             >
-              {justRegisteredMessage}
+              {statusBanner}
             </div>
           ) : null}
 
@@ -310,7 +384,9 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
               id="registered-welcome-heading"
               className="font-christmas-display mt-2 text-3xl font-bold text-champagne-ivory"
             >
-              Welcome, {session.displayName}!
+              {isReturningSession
+                ? `Welcome back, ${session.displayName}!`
+                : `Welcome, ${session.displayName}!`}
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-ivory">
               Your registration is safely saved in PostgreSQL. Once all{" "}
@@ -331,32 +407,80 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
               {isRefreshing ? "Checking Progress..." : "Refresh Group Progress"}
             </button>
 
-            {isRegistrationOpenWithSpots ? (
-              <button
-                type="button"
-                onClick={handleRegisterAnother}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-warm-gold/35 bg-midnight-pine/80 px-5 py-2.5 text-xs font-medium text-gold-shimmer transition hover:border-warm-gold hover:text-champagne-ivory"
-              >
-                Register Another Participant
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={handleSwitchParticipant}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-warm-gold/35 bg-midnight-pine/80 px-5 py-2.5 text-xs font-medium text-gold-shimmer transition hover:border-warm-gold hover:text-champagne-ivory"
+            >
+              {isRegistrationOpenWithSpots
+                ? "Register Another / Switch Participant"
+                : "Switch Participant"}
+            </button>
           </div>
         </FestiveCard>
-      ) : isRegistrationOpenWithSpots ? (
-        <FestiveCard as="section" ariaLabelledBy="join-secret-santa-heading">
+      ) : (
+        <FestiveCard as="section" ariaLabelledBy="participant-entry-heading">
+          {!isRegistrationOpenWithSpots ? (
+            <div className="mb-6 rounded-xl border border-warm-gold/35 bg-midnight-pine/80 p-4 text-center">
+              <p className="text-xs font-semibold tracking-[0.22em] text-gold-shimmer uppercase">
+                Registration Complete
+              </p>
+              <p className="mt-1.5 text-sm text-champagne-ivory">
+                All <strong className="text-gold-shimmer">{status.participantLimit}</strong>{" "}
+                participant spots are filled, so new registrations are closed.
+              </p>
+            </div>
+          ) : (
+            <div
+              role="tablist"
+              aria-label="Participant entry mode"
+              className="mx-auto mb-6 grid max-w-sm grid-cols-2 rounded-xl border border-warm-gold/30 bg-midnight-pine/80 p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeMode === "register"}
+                onClick={() => switchMode("register")}
+                className={`min-h-10 cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                  activeMode === "register"
+                    ? "bg-christmas-crimson text-champagne-ivory shadow"
+                    : "text-muted-ivory hover:text-champagne-ivory"
+                }`}
+              >
+                New Participant
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeMode === "identify"}
+                onClick={() => switchMode("identify")}
+                className={`min-h-10 cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                  activeMode === "identify"
+                    ? "bg-christmas-crimson text-champagne-ivory shadow"
+                    : "text-muted-ivory hover:text-champagne-ivory"
+                }`}
+              >
+                Already Registered
+              </button>
+            </div>
+          )}
+
           <div className="text-center">
             <p className="text-xs font-semibold tracking-[0.24em] text-gold-shimmer uppercase">
-              Step 1 · Enter Your Name
+              {activeMode === "register" ? "Step 1 · Enter Your Name" : "Returning Participant"}
             </p>
             <h2
-              id="join-secret-santa-heading"
+              id="participant-entry-heading"
               className="font-christmas-display mt-2 text-3xl font-bold text-champagne-ivory"
             >
-              Join Christmas Wonderland
+              {activeMode === "register"
+                ? "Join Christmas Wonderland"
+                : "Resume Your Christmas Wonderland Spot"}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-ivory">
-              No password or account needed — simply enter the unique name your friends and family
-              know you by.
+              {activeMode === "register"
+                ? "No password or account needed — simply enter the unique name your friends and family know you by."
+                : "Already joined earlier or on another device? Enter your registered name below to resume without creating a duplicate."}
             </p>
           </div>
 
@@ -372,14 +496,23 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
             >
               <p className="font-medium">{errorMessage}</p>
               {errorCode === "DUPLICATE_PARTICIPANT_NAME" ? (
-                <p className="mt-1.5 text-xs leading-relaxed text-muted-ivory">
-                  Names are matched ignoring letter case and extra spaces (for example,{" "}
-                  <span className="font-mono text-champagne-ivory">Godwin</span>,{" "}
-                  <span className="font-mono text-champagne-ivory">godwin</span>, and{" "}
-                  <span className="font-mono text-champagne-ivory">GODWIN</span> count as the same
-                  name). Try adding a last initial or nickname, such as{" "}
-                  <span className="font-medium text-gold-shimmer">Godwin K.</span>
-                </p>
+                <div className="mt-2 space-y-2">
+                  <p className="text-xs leading-relaxed text-muted-ivory">
+                    Names are matched ignoring letter case and extra spaces (for example,{" "}
+                    <span className="font-mono text-champagne-ivory">Godwin</span>,{" "}
+                    <span className="font-mono text-champagne-ivory">godwin</span>, and{" "}
+                    <span className="font-mono text-champagne-ivory">GODWIN</span> count as the same
+                    name). Try adding a last initial or nickname, such as{" "}
+                    <span className="font-medium text-gold-shimmer">Godwin K.</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => switchMode("identify", true)}
+                    className="cursor-pointer text-xs font-semibold text-gold-shimmer underline decoration-warm-gold/60 underline-offset-4 transition hover:text-champagne-ivory"
+                  >
+                    Already registered as this name? Resume your spot →
+                  </button>
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -390,7 +523,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
                 htmlFor="participant-name-input"
                 className="block text-xs font-semibold tracking-wider text-gold-shimmer uppercase"
               >
-                Your Name
+                {activeMode === "register" ? "Your Name" : "Your Registered Name"}
               </label>
               <input
                 ref={nameInputRef}
@@ -404,7 +537,11 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
                 disabled={isSubmitting}
                 value={nameInput}
                 onChange={(event) => setNameInput(event.target.value)}
-                placeholder="Enter your name (e.g. Clara)"
+                placeholder={
+                  activeMode === "register"
+                    ? "Enter your name (e.g. Clara)"
+                    : "Enter the name you registered with"
+                }
                 className="mt-2 min-h-12 w-full rounded-xl border border-warm-gold/40 bg-midnight-pine/90 px-4 py-3 text-base text-champagne-ivory placeholder:text-muted-ivory/45 focus:border-warm-gold focus:outline-none disabled:opacity-60"
               />
               <p className="mt-2 text-xs text-muted-ivory">
@@ -418,30 +555,15 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
               disabled={isSubmitting}
               className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl border border-warm-gold/65 bg-christmas-crimson px-6 py-3 text-sm font-semibold text-champagne-ivory shadow-lg transition hover:bg-crimson-glow disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warm-gold"
             >
-              {isSubmitting ? "Adding You to the Nice List..." : "Join Christmas Wonderland"}
+              {isSubmitting
+                ? activeMode === "register"
+                  ? "Adding You to the Nice List..."
+                  : "Finding Your Spot..."
+                : activeMode === "register"
+                  ? "Join Christmas Wonderland"
+                  : "Resume My Spot"}
             </button>
           </form>
-        </FestiveCard>
-      ) : (
-        <FestiveCard
-          as="section"
-          ariaLabelledBy="registration-closed-heading"
-          className="text-center"
-        >
-          <p className="text-xs font-semibold tracking-[0.24em] text-gold-shimmer uppercase">
-            Registration Complete
-          </p>
-          <h2
-            id="registration-closed-heading"
-            className="font-christmas-display mt-2 text-2xl font-bold text-champagne-ivory"
-          >
-            All Participant Spots Are Filled
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-ivory">
-            This Christmas Wonderland group has reached its configured limit of{" "}
-            <strong className="text-champagne-ivory">{status.participantLimit}</strong>{" "}
-            participants, so new registrations are closed.
-          </p>
         </FestiveCard>
       )}
     </div>
