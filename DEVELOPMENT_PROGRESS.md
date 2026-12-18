@@ -2,19 +2,18 @@
 
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
-**Current Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Current Feature:** `F4.8` – Atomic Assignment Persistence & Concurrent Final-Slot Registration Handling (`In Progress`)  
-**Active Git Branch:** `feature/registration-concurrency`  
+**Current Phase:** Phase 5 – Christmas Message and Ornament Workflows  
+**Current Feature:** Phase 4 (`F4.1`–`F4.8`) Completed – Approved; starting Phase 5 (`F5.1`–`F5.4`)  
+**Active Git Branch:** `main`  
 **Last Updated:** 2026-12-18
 
 ---
 
 ## 1. Current Status Summary
 
-- **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`), Phase 3 (`F3.1`–`F3.3` — Phase 3 approved 2026-12-18).
-- **Completed & Approved Phase 4 Features:** `F4.1`–`F4.7` (Registration, Duplicate Validation, Limits & Identify, Automatic Closure, CSPRNG Derangement, Invariant Validation, Private Assignment Retrieval & Reveal Screen — `F4.7` approved 2026-12-18).
+- **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`), Phase 3 (`F3.1`–`F3.3`), Phase 4 (`F4.1`–`F4.8` — completed 2026-12-18).
 - **Standing Autonomous Approval Directive (2026-12-18):** Project Owner explicitly granted standing approval for all subsequent features, GitHub pushes, and merges into `main` provided all automated test cases, static checks, and builds pass cleanly.
-- **Currently In Progress:** Phase 4, Feature `F4.8` (`feature/registration-concurrency`) — Concurrent final-slot `FOR UPDATE` / Serializable retry hardening & atomic rollback verification.
+- **Currently In Progress:** Phase 5 – Christmas Message and Ornament Workflows (`F5.1`–`F5.4`).
 - **Blockers / Local Environment Notes:**
   - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433`. Local dev DB starts with zero hardcoded admin accounts — run `npm run admin:bootstrap` once to set your chosen local dev password securely.
 
@@ -28,8 +27,8 @@
 | Phase 1 | Project Foundation | Completed – Approved | Pass (41/41 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-17) | [PHASE_01_FOUNDATION.md](docs/phases/PHASE_01_FOUNDATION.md) | [PHASE_01_TEST_CASES.md](docs/test-cases/PHASE_01_TEST_CASES.md) |
 | Phase 2 | Database & Backend Foundation | Completed – Approved | Pass (66/66 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_02_DATABASE_BACKEND.md](docs/phases/PHASE_02_DATABASE_BACKEND.md) | [PHASE_02_TEST_CASES.md](docs/test-cases/PHASE_02_TEST_CASES.md) |
 | Phase 3 | Administrator Authentication & Configuration | Completed – Approved | Pass (96/96 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_03_ADMIN_AUTH.md](docs/phases/PHASE_03_ADMIN_AUTH.md) | [PHASE_03_TEST_CASES.md](docs/test-cases/PHASE_03_TEST_CASES.md) |
-| Phase 4 | Participant Registration & Secret Santa Engine | In Progress | F4.1–F4.7 Pass (128/128 Vitest; strict 5-player isolation & built-server probes; build green) | F4.1–F4.7 Approved (Standing Approval); F4.8 In Progress | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
-| Phase 5 | Christmas Message & Ornament Workflows | Pending | Not run | Pending | TBD | TBD |
+| Phase 4 | Participant Registration & Secret Santa Engine | Completed – Approved | Pass (131/131 Vitest; concurrency stampede & rollback tests; build green) | Approved (2026-12-18; Standing Approval) | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
+| Phase 5 | Christmas Message & Ornament Workflows | In Progress | Starting | Standing Approval | TBD | TBD |
 | Phase 6 | Shared Christmas Tree Foundation | Pending | Not run | Pending | TBD | TBD |
 | Phase 7 | Participant Experience Integration | Pending | Not run | Pending | TBD | TBD |
 | Phase 8 | Magical Christmas Reveal | Pending | Not run | Pending | TBD | TBD |
@@ -65,7 +64,11 @@
 | Phase 4 | F4.5 | Random Secret Santa Derangement Engine | Completed – Approved | Pass (4/4 F4.5 checks; 120/120 Vitest incl. 4,500-trial CSPRNG uniformity & PostgreSQL N=3/5/12; build green) | Approved (2026-12-18) | `feature/secret-santa-derangement` | `d0bec7c` | Pushed & merged into `main` |
 | Phase 4 | F4.6 | Non-Self & One-to-One Bijection Assignment Validation | Completed – Approved | Pass (4/4 F4.6 checks; 124/124 Vitest incl. 1,040 property runs & 10-game PostgreSQL stress; build green) | Approved (2026-12-18) | `feature/assignment-invariant-validation` | `2bac8f9` | Pushed & merged into `main` |
 | Phase 4 | F4.7 | Private Christmas Child Assignment Retrieval & Reveal Screen | Completed – Approved | Pass (5/5 F4.7 checks; 128/128 Vitest incl. strict 5-player privacy isolation & built-server probes; build green) | Approved (2026-12-18) | `feature/private-assignment-retrieval` | `e87014d` | Pushed & merged into `main` |
-| Phase 4 | F4.8 | Atomic Assignment Persistence & Concurrent Final-Slot Registration Handling | In Progress | Not run | Standing Approval | `feature/registration-concurrency` | — | — |
+| Phase 4 | F4.8 | Atomic Assignment Persistence & Concurrent Final-Slot Registration Handling | Completed – Approved | Pass (4/4 F4.8 checks; 131/131 Vitest incl. 8-contender burst, 10-user stampede & rollback; build green) | Standing Approval (2026-12-18) | `feature/registration-concurrency` | Merged into `main` | Pushed & merged into `main` |
+| Phase 5 | F5.1 | Guided Christmas Letter Editor, Writing Prompts & Live Preview | Pending | Not run | Standing Approval | TBD | — | — |
+| Phase 5 | F5.2 | Pre-Reveal Message Editing & Ownership/Timing Restrictions | Pending | Not run | Standing Approval | TBD | — | — |
+| Phase 5 | F5.3 | Luxury Ornament Catalogue & Selection Persistence | Pending | Not run | Standing Approval | TBD | — | — |
+| Phase 5 | F5.4 | Contribution Completion & Privacy-Safe Public Ornament Metadata API | Pending | Not run | Standing Approval | TBD | — | — |
 
 *(Subsequent phase features F5.1–F14.1 are tracked in full in `MASTER_IMPLEMENTATION_PLAN.md` and will be promoted into this live execution table as each phase is approved and opened.)*
 
@@ -115,3 +118,4 @@
 | 2026-12-18 | Phase 4 / F4.6 | Approved & merged | Project Owner explicitly approved Feature `F4.6`, GitHub push, merge into `main`, and start of Feature `F4.7`. |
 | 2026-12-18 | Phase 4 / F4.7 | Implemented & tested | Implemented Unicode-safe `X-Participant-Name` header helper (`identity-header.ts`), private assignment service (`assignment-service.ts`), `GET /api/participants/assignment`, and festive wax-sealed `AssignmentReveal` UI integrated into `/` on `feature/private-assignment-retrieval`. Passed all 128/128 Vitest tests (incl. strict 5-player isolation audit), static checks, production build, and live built-server probes. Awaiting Owner testing & approval. |
 | 2026-12-18 | Phase 4 / F4.7 & Governance | Approved + Standing Autonomous Directive | Project Owner granted explicit standing approval for `F4.7` and all subsequent features, pushes, and merges once all test cases pass. Merged `feature/private-assignment-retrieval` into `main` and started `F4.8`. |
+| 2026-12-18 | Phase 4 / F4.8 & Phase 4 Close | Completed & merged | Hardened `withSerializableRetry` (8 attempts, jittered backoff, deadlock `40P01` handling) and verified 8-contender final-slot bursts, 10-user simultaneous stampedes, and atomic rollback against live PostgreSQL 17.12 (39/39 files, 131/131 tests pass). Merged `feature/registration-concurrency` into `main` and completed Phase 4 cleanly. |

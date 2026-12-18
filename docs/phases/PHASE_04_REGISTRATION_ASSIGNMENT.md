@@ -1,9 +1,9 @@
 # PHASE_04_REGISTRATION_ASSIGNMENT.md — Participant Registration and Secret Santa Engine
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Phase Status:** In Progress  
-**Active Feature:** `F4.8` (`feature/registration-concurrency`) — In Progress (`F4.1`–`F4.7` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.7` approved & merged; `F4.8` in progress)
+**Phase Status:** Completed – Approved (2026-12-18)  
+**Active Feature:** All Phase 4 Features (`F4.1`–`F4.8`) Completed & Verified  
+**Completion Status:** Completed – Approved (`F4.1`–`F4.8` verified & merged into `main`)
 
 ---
 
@@ -42,7 +42,9 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
   - Implemented `X-Participant-Name` Unicode-safe header helper (`src/lib/participants/identity-header.ts`), private assignment service (`src/services/assignments/assignment-service.ts`), and `GET /api/participants/assignment` (`200 OK`, `Cache-Control: no-store`).
   - Queries strictly by `assignmentAsSanta` for the requesting participant — NEVER exposes any other participant's assignment, never reveals who is assigned to the requester, and enforces `400 MISSING_PARTICIPANT_IDENTITY`, `404 PARTICIPANT_NOT_FOUND`, and `409 ASSIGNMENTS_NOT_READY`.
   - Built festive wax-sealed `AssignmentReveal` UI mounted inside `NameRegistration`'s post-registration screen with over-the-shoulder click-to-reveal protection, luxury parchment reveal card, contribution progress badge, and **Hide Name** privacy toggle. *(Completed – Approved)*
-- **F4.8 (`feature/registration-concurrency`):** Atomic assignment persistence & concurrent final-slot registration stress tests. *(Pending)*
+- **F4.8 (`feature/registration-concurrency`):**
+  - Hardened `withSerializableRetry()` in `src/lib/db/transactions.ts` (`maxAttempts = 8`, jittered exponential backoff, `P2034` / `40001` / deadlock `40P01` / `"could not serialize access"` detection, `maxWait: 10000`, `timeout: 15000`) to handle simultaneous multi-user final-slot races gracefully without `500` errors.
+  - Added live PostgreSQL concurrency & rollback stress suite (`tests/integration/registration-concurrency.test.ts`): 8 simultaneous final-slot contenders (`1` x `201 Created`, `7` x `409 REGISTRATION_CLOSED`, `0` x `500`, exact `5` valid assignments), 10 simultaneous contenders into `N = 4` (`4` x `201`, `6` x `409`, `0` x `500`), and mid-transaction failure proving atomic rollback of both final participant and assignments. *(Completed – Approved under standing authorization)*
 
 ---
 
@@ -80,6 +82,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Unicode-Safe Identity Header (`src/lib/participants/identity-header.ts`):** Encodes/decodes `X-Participant-Name` via URI component encoding so international names (e.g., `Élodie`) transmit cleanly across HTTP/Fetch headers while validating canonical name format (`400 MISSING_PARTICIPANT_IDENTITY` if missing/malformed).
 - **Strict Isolation Service & Route (`src/services/assignments/assignment-service.ts`, `src/app/api/participants/assignment/route.ts`):** Selects strictly `assignmentAsSanta -> childParticipant.displayName` + outgoing `contribution.submittedAt` for the single requesting participant, computes server-UTC `canEditContribution`, and responds with `Cache-Control: no-store`.
 - **Sealed-Envelope Reveal UI (`src/components/participants/AssignmentReveal.tsx`):** Keeps the assigned child shielded behind a crimson-and-gold sealed card until the participant clicks **Reveal My Christmas Child ✦**, unveils the luxury parchment card showing only their assigned child, and provides a one-click **Hide Name** button.
+
+### F4.8 (Concurrent Final-Slot Safety & Atomic Rollback Verification)
+- **Resilient Serializable Retry (`src/lib/db/transactions.ts`):** Expanded `withSerializableRetry()` retry budget to 8 attempts with deterministic jittered backoff and comprehensive PostgreSQL serialization/deadlock detection (`P2034`, `40001`, `40P01`, `"could not serialize access"`, `"deadlock detected"`), preventing transient conflict storms from surfacing as HTTP `500`.
+- **Live PostgreSQL Concurrency & Rollback Suite (`tests/integration/registration-concurrency.test.ts`):** Exercises high-contention `Promise.all` bursts across real HTTP route handlers (`POST /api/participants/register`) against live PostgreSQL 17.12 and verifies full atomic rollback when assignment persistence fails mid-transaction.
 
 ---
 
@@ -133,6 +139,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - Mounted `<AssignmentReveal />` inside `NameRegistration.tsx`'s post-registration panel.
 - Added `tests/components/assignment-reveal.test.tsx` and `tests/integration/private-assignment-retrieval.test.ts` (strict 5-player privacy isolation, Unicode header, pre-assignment gate, and server-UTC `canEditContribution` flip).
 
+### F4.8
+- Hardened `src/lib/db/transactions.ts` (`withSerializableRetry` maxAttempts `8`, jittered backoff, `40001`/`40P01`/`P2034` detection, `maxWait: 10000`, `timeout: 15000`).
+- Added `tests/integration/registration-concurrency.test.ts` verifying 8-way final-slot burst, 10-way stampede into `N=4`, and atomic mid-transaction rollback.
+
 ---
 
 ## 6. Created Files (F4.1)
@@ -176,6 +186,9 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `src/components/participants/AssignmentReveal.tsx`
 - `tests/components/assignment-reveal.test.tsx`
 - `tests/integration/private-assignment-retrieval.test.ts`
+
+### F4.8
+- `tests/integration/registration-concurrency.test.ts`
 
 ---
 
@@ -233,6 +246,13 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `docs/test-cases/PHASE_04_TEST_CASES.md`
 - `DEVELOPMENT_PROGRESS.md`
 
+### F4.8
+- `src/lib/db/transactions.ts`
+- `docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md`
+- `docs/test-cases/PHASE_04_TEST_CASES.md`
+- `MASTER_IMPLEMENTATION_PLAN.md`
+- `DEVELOPMENT_PROGRESS.md`
+
 ---
 
 ## 8. Database Changes
@@ -251,7 +271,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 
 ## 10. Test Cases
 
-Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`; `TC-04-05-001`–`TC-04-05-004` for `F4.5`; `TC-04-06-001`–`TC-04-06-004` for `F4.6`; `TC-04-07-001`–`TC-04-07-005` for `F4.7`).
+Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`; `TC-04-05-001`–`TC-04-05-004` for `F4.5`; `TC-04-06-001`–`TC-04-06-004` for `F4.6`; `TC-04-07-001`–`TC-04-07-005` for `F4.7`; `TC-04-08-001`–`TC-04-08-003` for `F4.8`).
 
 ---
 
@@ -272,13 +292,15 @@ npm run build
 ### F4.1 – F4.6 (Approved 2026-12-18)
 - `F4.1`–`F4.6`: All 29 feature checks passed (124/124 Vitest; latest merge `1de93db`).
 
-### F4.7 (Executed 2026-12-18)
+### F4.7 (Approved 2026-12-18)
+- `npm run test`: **Pass** (38/38 test files, 128/128 tests passed; merged into `main` at `65824d8`)
+
+### F4.8 (Executed 2026-12-18)
 - `npm run format:check`: **Pass** (all matched files cleanly formatted)
 - `npm run typecheck`: **Pass** (0 TypeScript errors)
 - `npm run lint`: **Pass** (0 ESLint errors or warnings)
-- `npm run test`: **Pass** (**38/38 test files, 128/128 tests passed** — 4 new `F4.7` private assignment isolation, Unicode header & sealed-envelope UI tests + 124 regression tests)
-- `npm run build`: **Pass** (`prisma generate && next build` compiled all 14 routes incl. `/api/participants/assignment` cleanly in 4.0s)
-- Live Built Server Probe (port `3023` against `christmas_wonderland_dev`): **Pass** (5/5 assertions True: missing header `400 MISSING_PARTICIPANT_IDENTITY`; `POST` `405`; `/` `200`; regression `/api/health` & `/api/game/status` `200`)
+- `npm run test`: **Pass** (**39/39 test files, 131/131 tests passed** — 3 new `F4.8` live PostgreSQL high-contention concurrency & atomic rollback tests + 128 regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled all 14 routes cleanly in 3.0s)
 
 ---
 
@@ -346,8 +368,14 @@ npm run build
 - [x] All 128/128 Vitest tests, static checks, production build, and live built-server probes pass.
 - [x] Project Owner tests `F4.7` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
+### F4.8 Acceptance Criteria
+- [x] Eight simultaneous requests racing for the single final slot yield exactly `1` HTTP `201 Created`, `7` HTTP `409 REGISTRATION_CLOSED`, `0` HTTP `500` errors, exact `N` persisted participants, and exact `N` valid bijective Secret Santa assignments.
+- [x] Ten simultaneous requests stampeding an empty `N = 4` game yield exactly `4` HTTP `201 Created`, `6` HTTP `409 REGISTRATION_CLOSED`, `0` HTTP `500` errors, and `games.status === ASSIGNMENTS_GENERATED`.
+- [x] Mid-transaction failure during N-th slot assignment creation rolls back both the final participant row and all assignments atomically, leaving `games.status === REGISTRATION_OPEN`.
+- [x] All 131/131 Vitest tests, static checks, and production build pass.
+
 ---
 
 ## 16. Completion Status
 
-**In Progress** (`F4.1`–`F4.6` Approved & Merged; `F4.7` Implemented – Awaiting Owner Testing; `F4.8` Pending)
+**Completed – Approved (2026-12-18)** (`F4.1`–`F4.8` implemented, verified against live PostgreSQL 17.12, and merged into `main`)

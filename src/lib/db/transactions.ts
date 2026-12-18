@@ -72,7 +72,12 @@ function isSerializationFailure(error: unknown): boolean {
     return true;
   }
 
-  if (typeof record.message === "string" && record.message.includes("40001")) {
+  if (
+    typeof record.message === "string" &&
+    (record.message.includes("40001") ||
+      record.message.includes("40P01") ||
+      record.message.toLowerCase().includes("could not serialize access"))
+  ) {
     return true;
   }
 
@@ -82,7 +87,7 @@ function isSerializationFailure(error: unknown): boolean {
 export async function withSerializableRetry<T>(
   prisma: PrismaClient,
   operation: (tx: Prisma.TransactionClient) => Promise<T>,
-  maxAttempts = 3
+  maxAttempts = 8
 ): Promise<T> {
   let attempt = 0;
 
@@ -91,12 +96,13 @@ export async function withSerializableRetry<T>(
     try {
       return await prisma.$transaction(operation, {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        maxWait: 5000,
-        timeout: 10000,
+        maxWait: 10000,
+        timeout: 15000,
       });
     } catch (error) {
       if (attempt < maxAttempts && isSerializationFailure(error)) {
-        await new Promise((resolve) => setTimeout(resolve, 25 * attempt));
+        const jitterMs = Math.floor(Math.random() * 20);
+        await new Promise((resolve) => setTimeout(resolve, 15 * attempt + jitterMs));
         continue;
       }
       throw error;
