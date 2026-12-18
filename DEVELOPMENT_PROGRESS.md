@@ -3,8 +3,8 @@
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
 **Current Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Current Feature:** `F4.1` – Participant Name Registration (`Implemented – Awaiting Owner Testing`)  
-**Active Git Branch:** `feature/participant-registration` (Unpushed — awaiting explicit Project Owner approval)  
+**Current Feature:** `F4.2` – Case-Insensitive & Whitespace-Normalized Duplicate Name Validation (`In Progress`)  
+**Active Git Branch:** `feature/duplicate-name-validation`  
 **Last Updated:** 2026-12-18
 
 ---
@@ -12,8 +12,9 @@
 ## 1. Current Status Summary
 
 - **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`), Phase 3 (`F3.1`–`F3.3` — Phase 3 approved 2026-12-18).
-- **Currently Implemented & Ready for Owner Testing:** Phase 4, Feature `F4.1` (`feature/participant-registration`) — Participant name registration (`POST /api/participants/register`), Serializable PostgreSQL persistence, live `NameRegistration` UI on `/` with `gameId`-scoped refresh persistence, and live progress count sync.
-- **Pending User Approval:** **Feature `F4.1` Approval** (before pushing `feature/participant-registration` to GitHub, merging into `main`, and starting `F4.2`).
+- **Completed & Approved Phase 4 Features:** `F4.1` (Participant Name Registration UI + API + PostgreSQL Persistence — approved 2026-12-18).
+- **Currently In Progress:** Phase 4, Feature `F4.2` (`feature/duplicate-name-validation`) — Case-insensitive, whitespace-normalized, and Unicode/mobile-punctuation-safe duplicate name validation & race-safe `409 DUPLICATE_PARTICIPANT_NAME` UX.
+- **Pending User Approval:** None currently (`F4.2` in implementation).
 - **Blockers / Local Environment Notes:**
   - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433`. Local dev DB starts with zero hardcoded admin accounts — run `npm run admin:bootstrap` once to set your chosen local dev password securely.
 
@@ -27,7 +28,7 @@
 | Phase 1 | Project Foundation | Completed – Approved | Pass (41/41 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-17) | [PHASE_01_FOUNDATION.md](docs/phases/PHASE_01_FOUNDATION.md) | [PHASE_01_TEST_CASES.md](docs/test-cases/PHASE_01_TEST_CASES.md) |
 | Phase 2 | Database & Backend Foundation | Completed – Approved | Pass (66/66 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_02_DATABASE_BACKEND.md](docs/phases/PHASE_02_DATABASE_BACKEND.md) | [PHASE_02_TEST_CASES.md](docs/test-cases/PHASE_02_TEST_CASES.md) |
 | Phase 3 | Administrator Authentication & Configuration | Completed – Approved | Pass (96/96 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_03_ADMIN_AUTH.md](docs/phases/PHASE_03_ADMIN_AUTH.md) | [PHASE_03_TEST_CASES.md](docs/test-cases/PHASE_03_TEST_CASES.md) |
-| Phase 4 | Participant Registration & Secret Santa Engine | In Progress | F4.1 Pass (103/103 Vitest; live built-server probes; build green) | Pending F4.1 Approval | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
+| Phase 4 | Participant Registration & Secret Santa Engine | In Progress | F4.1 Pass (103/103 Vitest; live built-server probes; build green) | F4.1 Approved (2026-12-18); F4.2 In Progress | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
 | Phase 5 | Christmas Message & Ornament Workflows | Pending | Not run | Pending | TBD | TBD |
 | Phase 6 | Shared Christmas Tree Foundation | Pending | Not run | Pending | TBD | TBD |
 | Phase 7 | Participant Experience Integration | Pending | Not run | Pending | TBD | TBD |
@@ -57,8 +58,8 @@
 | Phase 3 | F3.1 | Administrator Login, Database Sessions, CSRF & Route Guards | Completed – Approved | Pass (9/9 F3.1 checks; 77/77 Vitest incl. live PostgreSQL auth & built-server probes; build green) | Approved (2026-12-18) | `feature/admin-login-sessions` | `adab846` | Pushed & merged into `main` |
 | Phase 3 | F3.2 | Administrator Dynamic Game Configuration (`participant_limit` & UTC `reveal_at`) | Completed – Approved | Pass (8/8 F3.2 checks; 88/88 Vitest incl. live PostgreSQL config invariants & built-server probes; build green) | Approved (2026-12-18) | `feature/admin-game-configuration` | `c10fa76` | Pushed & merged into `main` |
 | Phase 3 | F3.3 | Administrator Aggregate Game Status & Shareable Participant Link | Completed – Approved | Pass (6/6 F3.3 checks; 96/96 Vitest incl. live PostgreSQL privacy & built-server probes; build green) | Approved (2026-12-18) | `feature/admin-game-status` | `f0792d4` | Pushed & merged into `main` |
-| Phase 4 | F4.1 | Participant Name Registration (UI + API + Persistence) | Implemented – Awaiting Owner Testing | Pass (7/7 F4.1 checks; 103/103 Vitest incl. live PostgreSQL & built-server probes; build green) | Pending Owner Testing | `feature/participant-registration` | Pending push | Not pushed (awaiting approval) |
-| Phase 4 | F4.2 | Case-Insensitive & Whitespace-Normalized Duplicate Name Validation | Pending | Not run | Pending | TBD | — | — |
+| Phase 4 | F4.1 | Participant Name Registration (UI + API + Persistence) | Completed – Approved | Pass (7/7 F4.1 checks; 103/103 Vitest incl. live PostgreSQL & built-server probes; build green) | Approved (2026-12-18) | `feature/participant-registration` | `056a956` | Pushed & merged into `main` |
+| Phase 4 | F4.2 | Case-Insensitive & Whitespace-Normalized Duplicate Name Validation | In Progress | Not run | Pending | `feature/duplicate-name-validation` | — | — |
 | Phase 4 | F4.3 | Configurable Participant Limit Enforcement & Returning Participant Identify | Pending | Not run | Pending | TBD | — | — |
 | Phase 4 | F4.4 | Automatic Registration Closure at Configured Count | Pending | Not run | Pending | TBD | — | — |
 | Phase 4 | F4.5 | Random Secret Santa Derangement Engine | Pending | Not run | Pending | TBD | — | — |
@@ -101,3 +102,4 @@
 | 2026-12-18 | Phase 3 / F3.3 | Approved & merged | Project Owner explicitly approved Feature `F3.3`, GitHub push, and merge into `main`. Phase 3 integration verification executed on `main`; Phase 3 Completion Report presented for explicit Phase 3 approval. |
 | 2026-12-18 | Phase 3 | Phase approved | Project Owner granted explicit Phase 3 Completion Approval; cleared to begin Phase 4 (`F4.1`). |
 | 2026-12-18 | Phase 4 / F4.1 | Implemented & tested | Implemented name-only participant registration (`POST /api/participants/register`), Serializable `FOR UPDATE` registration service, `gameId`-scoped browser refresh persistence, and festive `NameRegistration` UI on `/` on `feature/participant-registration`. Passed all 103/103 Vitest tests, static checks, production build, and live built-server probes. Awaiting Owner testing & approval. |
+| 2026-12-18 | Phase 4 / F4.1 | Approved & merged | Project Owner explicitly approved Feature `F4.1`, GitHub push, merge into `main`, and start of Feature `F4.2`. |

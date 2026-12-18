@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.1` (`feature/participant-registration`) — Implemented – Awaiting Owner Testing  
-**Completion Status:** In Progress (`F4.1` implemented & verified; `F4.2`–`F4.8` pending)
+**Active Feature:** `F4.2` (`feature/duplicate-name-validation`) — In Progress (`F4.1` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1` approved & merged; `F4.2` in progress; `F4.3`–`F4.8` pending)
 
 ---
 
@@ -18,7 +18,7 @@ Deliver frictionless name-only participant registration backed by PostgreSQL tra
 Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `API_SPECIFICATION.md` Sections 3.2–3.4, and `MASTER_IMPLEMENTATION_PLAN.md`:
 - **F4.1 (`feature/participant-registration`):**
   - `POST /api/participants/register` validating participant names (trimmed `2..50` characters; Unicode letters, digits, spaces, `'`, `-`, `.`; must contain alphanumeric characters), persisting unique participants inside a Serializable PostgreSQL `FOR UPDATE` transaction, rejecting unconfigured (`409 GAME_NOT_CONFIGURED`), closed/full (`409 REGISTRATION_CLOSED`), duplicate (`409 DUPLICATE_PARTICIPANT_NAME`), or invalid (`400 VALIDATION_ERROR`) requests, and updating public progress counts without leaking participant names.
-  - Festive name-only `NameRegistration` UI mounted on `/` with live event progress bar, zero passwords/PINs/invite codes/public participant dropdowns, `gameId`-scoped browser refresh persistence, and clear state handling (`SETUP`, `REGISTRATION_OPEN`, registered confirmation, full/closed). *(Implemented – Awaiting Owner Testing)*
+  - Festive name-only `NameRegistration` UI mounted on `/` with live event progress bar, zero passwords/PINs/invite codes/public participant dropdowns, `gameId`-scoped browser refresh persistence, and clear state handling (`SETUP`, `REGISTRATION_OPEN`, registered confirmation, full/closed). *(Completed – Approved)*
 - **F4.2 (`feature/duplicate-name-validation`):** Comprehensive case-insensitive & whitespace-normalized duplicate validation & UX hardening. *(Pending)*
 - **F4.3 (`feature/participant-limit-identify`):** Configurable participant limit verification across arbitrary counts & returning participant `POST /api/participants/identify`. *(Pending)*
 - **F4.4 (`feature/automatic-registration-closure`):** Automatic registration closure when configured limit is reached. *(Pending)*
@@ -140,7 +140,7 @@ npm run build
 - [x] `GET /api/game/status` immediately reflects the updated `participantCount` without exposing participant names.
 - [x] `NameRegistration` UI on `/` provides frictionless name-only entry (zero passwords, zero PINs, zero public participant name lists), persists registration across browser refresh scoped to `gameId`, and displays clear error alerts on invalid or duplicate inputs.
 - [x] All 103/103 Vitest tests, static checks, production build, and live built-server probes pass.
-- [ ] Project Owner tests `F4.1` in the live running application and grants explicit approval.
+- [x] Project Owner tests `F4.1` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
