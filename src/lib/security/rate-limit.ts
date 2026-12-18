@@ -115,8 +115,30 @@ export function getClientIp(request: Request): string {
   return "local";
 }
 
-// Per API_SPECIFICATION.md Section 4.1: max 5 attempts per 15 minutes per IP + username
+// Per API_SPECIFICATION.md Section 4.1 (kept exported for unit tests; NOT applied to admin login per Project Owner directive)
 export const adminLoginRateLimiter = new SlidingWindowRateLimiter({
   maxRequests: 5,
   windowMs: 15 * 60 * 1000,
 });
+
+// Abuse-prevention sliding-window limiters on participant endpoints
+export const participantRegisterRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 120,
+  windowMs: 10 * 60 * 1000,
+});
+
+export const participantIdentifyRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 120,
+  windowMs: 10 * 60 * 1000,
+});
+
+export const ornamentOpenRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 60,
+  windowMs: 10 * 60 * 1000,
+});
+
+export function clearAllParticipantRateLimiters(): void {
+  participantRegisterRateLimiter.clearAll();
+  participantIdentifyRateLimiter.clearAll();
+  ornamentOpenRateLimiter.clearAll();
+}
