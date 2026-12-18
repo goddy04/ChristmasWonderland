@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.2` (`feature/duplicate-name-validation`) — Implemented – Awaiting Owner Testing (`F4.1` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1` approved & merged; `F4.2` implemented & verified; `F4.3`–`F4.8` pending)
+**Active Feature:** `F4.3` (`feature/participant-limit-identify`) — In Progress (`F4.1` & `F4.2` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1` & `F4.2` approved & merged; `F4.3` in progress; `F4.4`–`F4.8` pending)
 
 ---
 
@@ -22,7 +22,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **F4.2 (`feature/duplicate-name-validation`):**
   - Hardened canonical name normalization in `src/lib/participants/name.ts` (Unicode NFKC, invisible zero-width character & BOM stripping, mobile smart apostrophe/dash harmonization, full Unicode whitespace collapsing, case-insensitive comparison via `areParticipantNamesEquivalent()`).
   - Enhanced duplicate-name conflict UX in `NameRegistration.tsx` (`data-testid="duplicate-name-alert"`, explaining case- and whitespace-insensitive matching without leaking registered names, plus post-submit automatic input refocus).
-  - Verified service-level `409 DUPLICATE_PARTICIPANT_NAME`, direct PostgreSQL `uq_participants_game_normalized_name` (`P2002`), post-`RESET` reuse, and concurrent duplicate registration races against live PostgreSQL 17.12. *(Implemented – Awaiting Owner Testing)*
+  - Verified service-level `409 DUPLICATE_PARTICIPANT_NAME`, direct PostgreSQL `uq_participants_game_normalized_name` (`P2002`), post-`RESET` reuse, and concurrent duplicate registration races against live PostgreSQL 17.12. *(Completed – Approved)*
 - **F4.3 (`feature/participant-limit-identify`):** Configurable participant limit verification across arbitrary counts & returning participant `POST /api/participants/identify`. *(Pending)*
 - **F4.4 (`feature/automatic-registration-closure`):** Automatic registration closure when configured limit is reached. *(Pending)*
 - **F4.5 (`feature/secret-santa-derangement`):** CSPRNG Fisher-Yates Secret Santa derangement engine. *(Pending)*
@@ -177,7 +177,7 @@ npm run build
 - [x] Concurrent duplicate registration race (`Promise.all`) produces exactly 1 `201 Created`, 1 `409 DUPLICATE_PARTICIPANT_NAME`, and 1 database row.
 - [x] `NameRegistration` UI displays actionable duplicate-name guidance (`duplicate-name-alert`) without exposing registered names and refocuses the name input automatically.
 - [x] All 108/108 Vitest tests, static checks, and production build pass.
-- [ ] Project Owner tests `F4.2` in the live running application and grants explicit approval.
+- [x] Project Owner tests `F4.2` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
