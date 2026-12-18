@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.4` (`feature/automatic-registration-closure`) — Implemented – Awaiting Owner Testing (`F4.1`–`F4.3` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.3` approved & merged; `F4.4` implemented & verified; `F4.5`–`F4.8` pending)
+**Active Feature:** `F4.5` (`feature/secret-santa-derangement`) — In Progress (`F4.1`–`F4.4` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.4` approved & merged; `F4.5` in progress; `F4.6`–`F4.8` pending)
 
 ---
 
@@ -30,7 +30,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **F4.4 (`feature/automatic-registration-closure`):**
   - Inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction, filling the N-th (final) configured slot atomically transitions `games.status` from `REGISTRATION_OPEN` → `ASSIGNMENTS_GENERATED` (`registrationClosed: true`).
   - Rejects any `(N+1)`-th registration immediately with `409 REGISTRATION_CLOSED` (before duplicate checks, preventing post-closure name enumeration) and automatically locks `participantLimit` in `/admin` (`409 PARTICIPANT_LIMIT_LOCKED`), while keeping returning-participant `POST /api/participants/identify` fully operational.
-  - Upgraded `NameRegistration.tsx` with celebratory `post-registration-panel`, `registration-closed-banner`, instant UI sync on `409 REGISTRATION_CLOSED`, and 5-second visibility-aware background polling so all open tabs transition automatically upon closure. *(Implemented – Awaiting Owner Testing)*
+  - Upgraded `NameRegistration.tsx` with celebratory `post-registration-panel`, `registration-closed-banner`, instant UI sync on `409 REGISTRATION_CLOSED`, and 5-second visibility-aware background polling so all open tabs transition automatically upon closure. *(Completed – Approved)*
 - **F4.5 (`feature/secret-santa-derangement`):** CSPRNG Fisher-Yates Secret Santa derangement engine. *(Pending)*
 - **F4.6 (`feature/assignment-invariant-validation`):** Non-self & 1-to-1 bijection validation & property/stress suite. *(Pending)*
 - **F4.7 (`feature/private-assignment-retrieval`):** Private `GET /api/participants/assignment` & `AssignmentReveal` UI. *(Pending)*
@@ -245,7 +245,7 @@ npm run build
 - [x] Any `(N+1)`-th registration immediately fails with `409 REGISTRATION_CLOSED` (preventing post-closure name enumeration) and automatically locks `participantLimit` on `/admin` (`409 PARTICIPANT_LIMIT_LOCKED`).
 - [x] Returning participant `POST /api/participants/identify` remains functional after automatic closure, and UI switches seamlessly into post-registration / resume mode (including on `409 REGISTRATION_CLOSED` and via visibility-aware polling).
 - [x] All 114/114 Vitest tests, static checks, and production build pass.
-- [ ] Project Owner tests `F4.4` in the live running application and grants explicit approval.
+- [x] Project Owner tests `F4.4` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
