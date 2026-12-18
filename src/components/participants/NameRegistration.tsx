@@ -49,6 +49,11 @@ interface PublicStatusApiResponse {
 
 export interface NameRegistrationProps {
   readonly initialStatus: PublicGameStatusResponse;
+  readonly externalStatus?: PublicGameStatusResponse;
+  readonly disableInternalPolling?: boolean;
+  readonly onSessionChange?: (session: StoredParticipantSession | null) => void;
+  readonly onOrnamentPlaced?: () => void;
+  readonly onGameDataUpdated?: () => void;
 }
 
 function formatStatusBadge(status: PublicGameStatusResponse["effectiveStatus"]): string {
@@ -64,8 +69,15 @@ function computePercent(current: number, limit: number | null): number {
 
 const STATUS_POLL_INTERVAL_MS = 5_000;
 
-export function NameRegistration({ initialStatus }: NameRegistrationProps) {
-  const [status, setStatus] = useState<PublicGameStatusResponse>(initialStatus);
+export function NameRegistration({
+  initialStatus,
+  externalStatus,
+  disableInternalPolling = false,
+  onSessionChange,
+  onOrnamentPlaced,
+  onGameDataUpdated,
+}: NameRegistrationProps) {
+  const [status, setStatus] = useState<PublicGameStatusResponse>(externalStatus ?? initialStatus);
   const [session, setSession] = useState<StoredParticipantSession | null>(null);
   const [entryMode, setEntryMode] = useState<EntryMode>("register");
   const [nameInput, setNameInput] = useState("");
@@ -86,12 +98,29 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
 
   const activeMode: EntryMode = isRegistrationOpenWithSpots ? entryMode : "identify";
 
+  // Keep synced when parent WonderlandExperience supplies live polled status
+  useEffect(() => {
+    if (externalStatus) {
+      setStatus(externalStatus);
+    }
+  }, [externalStatus]);
+
   // Hydrate persisted participant identity scoped strictly to the active gameId
   useEffect(() => {
     const restored = loadStoredParticipantSession(status.gameId);
     setSession(restored);
+    onSessionChange?.(restored);
     setViewerTimezone(getDefaultBrowserTimeZone());
-  }, [status.gameId]);
+  }, [onSessionChange, status.gameId]);
+
+  // Notify parent when session updates
+  const updateSession = useCallback(
+    (next: StoredParticipantSession | null) => {
+      setSession(next);
+      onSessionChange?.(next);
+    },
+    [onSessionChange]
+  );
 
   // Refocus the name input once re-enabled after a duplicate-name conflict
   useEffect(() => {
@@ -128,7 +157,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
   // Live visibility-aware sync while waiting for final participants so all open tabs
   // automatically transition into the post-registration flow the moment closure triggers.
   useEffect(() => {
-    if (status.status !== "REGISTRATION_OPEN") {
+    if (disableInternalPolling || status.status !== "REGISTRATION_OPEN") {
       return;
     }
 
@@ -140,7 +169,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
     }, STATUS_POLL_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [refreshPublicStatus, status.status]);
+  }, [disableInternalPolling, refreshPublicStatus, status.status]);
 
   function switchMode(nextMode: EntryMode, preserveInput = false) {
     setEntryMode(nextMode);
@@ -208,7 +237,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
         };
 
         saveStoredParticipantSession(nextSession);
-        setSession(nextSession);
+        updateSession(nextSession);
         setIsReturningSession(false);
         setNameInput("");
         setStatusBanner(
@@ -224,6 +253,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
           participantCount: registered.participantCount,
           participantLimit: registered.participantLimit,
         }));
+        onGameDataUpdated?.();
       } else {
         const response = await fetch("/api/participants/identify", {
           method: "POST",
@@ -251,7 +281,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
         };
 
         saveStoredParticipantSession(nextSession);
-        setSession(nextSession);
+        updateSession(nextSession);
         setIsReturningSession(true);
         setNameInput("");
         setStatusBanner(
@@ -265,6 +295,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
           participantCount: identified.participantCount,
           participantLimit: identified.participantLimit,
         }));
+        onGameDataUpdated?.();
       }
     } catch {
       setErrorMessage("Network error while contacting Christmas Wonderland. Please try again.");
@@ -275,7 +306,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
 
   function handleSwitchParticipant() {
     clearStoredParticipantSession();
-    setSession(null);
+    updateSession(null);
     setIsReturningSession(false);
     setStatusBanner(null);
     setErrorMessage(null);
@@ -438,6 +469,7 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
                 <AssignmentReveal
                   participantName={session.displayName}
                   onSessionInvalid={handleSwitchParticipant}
+                  onOrnamentPlaced={onOrnamentPlaced}
                 />
               </div>
             ) : (

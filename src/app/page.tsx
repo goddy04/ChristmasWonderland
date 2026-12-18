@@ -1,19 +1,23 @@
 import Link from "next/link";
-import { NameRegistration } from "@/components/participants/NameRegistration";
 import { FestiveShell } from "@/components/shared/FestiveShell";
+import { WonderlandExperience } from "@/components/wonderland/WonderlandExperience";
 import { getPublicGameStatus } from "@/services/game/game-service";
+import { getPublicTreeOrnaments } from "@/services/ornaments/tree-ornaments-service";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const gameStatus = await getPublicGameStatus();
+  const [gameStatus, treeData] = await Promise.all([
+    getPublicGameStatus(),
+    getPublicTreeOrnaments(),
+  ]);
 
   return (
     <FestiveShell centered>
-      <header className="mb-10 text-center">
+      <header className="mb-8 text-center">
         <div
           aria-hidden="true"
-          className="starlight-glow mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-warm-gold/50 bg-deep-emerald/90 text-2xl text-gold-shimmer shadow-[0_0_28px_rgba(212,175,55,0.35)]"
+          className="starlight-glow mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-warm-gold/50 bg-deep-emerald/90 text-2xl text-gold-shimmer shadow-[0_0_28px_rgba(212,175,55,0.35)]"
         >
           ✦
         </div>
@@ -23,13 +27,13 @@ export default async function HomePage() {
         <h1 className="font-christmas-display text-4xl font-bold tracking-tight text-champagne-ivory sm:text-5xl md:text-6xl">
           Christmas Wonderland
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-ivory sm:text-lg">
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-ivory sm:text-base">
           Step inside our shared holiday tradition. Join by name, receive your secret Christmas
           child, and hang a heartfelt letter on the tree until the magical reveal.
         </p>
       </header>
 
-      <NameRegistration initialStatus={gameStatus} />
+      <WonderlandExperience initialStatus={gameStatus} initialOrnaments={treeData.ornaments} />
 
       <footer className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-warm-gold/15 pt-6 text-xs text-muted-ivory">
         <Link
