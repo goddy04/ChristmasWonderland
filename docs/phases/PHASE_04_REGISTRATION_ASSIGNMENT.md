@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.6` (`feature/assignment-invariant-validation`) — Implemented – Awaiting Owner Testing (`F4.1`–`F4.5` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.5` approved & merged; `F4.6` implemented & verified; `F4.7`–`F4.8` pending)
+**Active Feature:** `F4.7` (`feature/private-assignment-retrieval`) — In Progress (`F4.1`–`F4.6` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.6` approved & merged; `F4.7` in progress; `F4.8` pending)
 
 ---
 
@@ -37,7 +37,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **F4.6 (`feature/assignment-invariant-validation`):**
   - Implemented formal invariant validator (`src/services/assignments/validator.ts`) checking all 10 mathematical and domain integrity rules (`INSUFFICIENT_PARTICIPANTS`, `DUPLICATE_INPUT_PARTICIPANT`, `COUNT_MISMATCH`, `SELF_ASSIGNMENT`, `UNKNOWN_SANTA`, `UNKNOWN_CHILD`, `DUPLICATE_SANTA`, `DUPLICATE_CHILD`, `MISSING_SANTA`, `MISSING_CHILD`).
   - Wired `assertValidSecretSantaAssignments()` and a duplicate-generation count guard directly inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction prior to `tx.assignment.createMany()`.
-  - Verified defense in depth across 1,040 property stress runs (`N=3..100`), adversarial violation tests, direct PostgreSQL constraints (`chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, cross-game composite FK `P2003`), and 10 consecutive full live PostgreSQL game lifecycles (`N=3..15`). *(Implemented – Awaiting Owner Testing)*
+  - Verified defense in depth across 1,040 property stress runs (`N=3..100`), adversarial violation tests, direct PostgreSQL constraints (`chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, cross-game composite FK `P2003`), and 10 consecutive full live PostgreSQL game lifecycles (`N=3..15`). *(Completed – Approved)*
 - **F4.7 (`feature/private-assignment-retrieval`):** Private `GET /api/participants/assignment` & `AssignmentReveal` UI. *(Pending)*
 - **F4.8 (`feature/registration-concurrency`):** Atomic assignment persistence & concurrent final-slot registration stress tests. *(Pending)*
 
@@ -310,7 +310,7 @@ npm run build
 - [x] `registerParticipant()` invokes `assertValidSecretSantaAssignments()` and verifies `existingAssignmentsCount === 0` inside the Serializable `FOR UPDATE` transaction prior to DB insert.
 - [x] PostgreSQL engine independently enforces `chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, and cross-game composite FK (`P2003`), verified alongside 10 consecutive full live game lifecycles (`N=3..15`).
 - [x] All 124/124 Vitest tests, static checks, and production build pass.
-- [ ] Project Owner reviews/tests `F4.6` and grants explicit approval.
+- [x] Project Owner reviews/tests `F4.6` and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 

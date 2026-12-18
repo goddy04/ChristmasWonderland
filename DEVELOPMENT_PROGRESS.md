@@ -3,8 +3,8 @@
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
 **Current Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Current Feature:** `F4.6` – Non-Self & One-to-One Bijection Assignment Validation (`Implemented – Awaiting Owner Testing`)  
-**Active Git Branch:** `feature/assignment-invariant-validation` (Unpushed — awaiting explicit Project Owner approval)  
+**Current Feature:** `F4.7` – Private Christmas Child Assignment Retrieval & Reveal Screen (`In Progress`)  
+**Active Git Branch:** `feature/private-assignment-retrieval`  
 **Last Updated:** 2026-12-18
 
 ---
@@ -12,9 +12,9 @@
 ## 1. Current Status Summary
 
 - **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`), Phase 3 (`F3.1`–`F3.3` — Phase 3 approved 2026-12-18).
-- **Completed & Approved Phase 4 Features:** `F4.1` (Registration), `F4.2` (Duplicate Validation), `F4.3` (Limits & Identify), `F4.4` (Automatic Closure), `F4.5` (CSPRNG Fisher-Yates Derangement Engine — approved 2026-12-18).
-- **Currently Implemented & Ready for Owner Testing:** Phase 4, Feature `F4.6` (`feature/assignment-invariant-validation`) — Formal 10-rule assignment invariant validator (`validator.ts`), transaction guard, 1,040-run property stress suite, and live PostgreSQL constraint + 10-game verification.
-- **Pending User Approval:** **Feature `F4.6` Approval** (before pushing `feature/assignment-invariant-validation` to GitHub, merging into `main`, and starting `F4.7` Private Christmas Child Assignment Retrieval & Reveal Screen).
+- **Completed & Approved Phase 4 Features:** `F4.1`–`F4.6` (Registration, Duplicate Validation, Limits & Identify, Automatic Closure, CSPRNG Derangement, Non-Self/Bijection Invariant Validation — `F4.6` approved 2026-12-18).
+- **Currently In Progress:** Phase 4, Feature `F4.7` (`feature/private-assignment-retrieval`) — Private `GET /api/participants/assignment` endpoint & festive `AssignmentReveal` UI showing ONLY the requester's assigned Christmas child.
+- **Pending User Approval:** None currently (`F4.7` in implementation).
 - **Blockers / Local Environment Notes:**
   - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433`. Local dev DB starts with zero hardcoded admin accounts — run `npm run admin:bootstrap` once to set your chosen local dev password securely.
 
@@ -28,7 +28,7 @@
 | Phase 1 | Project Foundation | Completed – Approved | Pass (41/41 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-17) | [PHASE_01_FOUNDATION.md](docs/phases/PHASE_01_FOUNDATION.md) | [PHASE_01_TEST_CASES.md](docs/test-cases/PHASE_01_TEST_CASES.md) |
 | Phase 2 | Database & Backend Foundation | Completed – Approved | Pass (66/66 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_02_DATABASE_BACKEND.md](docs/phases/PHASE_02_DATABASE_BACKEND.md) | [PHASE_02_TEST_CASES.md](docs/test-cases/PHASE_02_TEST_CASES.md) |
 | Phase 3 | Administrator Authentication & Configuration | Completed – Approved | Pass (96/96 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_03_ADMIN_AUTH.md](docs/phases/PHASE_03_ADMIN_AUTH.md) | [PHASE_03_TEST_CASES.md](docs/test-cases/PHASE_03_TEST_CASES.md) |
-| Phase 4 | Participant Registration & Secret Santa Engine | In Progress | F4.1–F4.6 Pass (124/124 Vitest; 1,040 property & 10-game DB stress tests; build green) | F4.1–F4.5 Approved; Pending F4.6 Approval | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
+| Phase 4 | Participant Registration & Secret Santa Engine | In Progress | F4.1–F4.6 Pass (124/124 Vitest; 1,040 property & 10-game DB stress tests; build green) | F4.1–F4.6 Approved (2026-12-18); F4.7 In Progress | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
 | Phase 5 | Christmas Message & Ornament Workflows | Pending | Not run | Pending | TBD | TBD |
 | Phase 6 | Shared Christmas Tree Foundation | Pending | Not run | Pending | TBD | TBD |
 | Phase 7 | Participant Experience Integration | Pending | Not run | Pending | TBD | TBD |
@@ -63,8 +63,8 @@
 | Phase 4 | F4.3 | Configurable Participant Limit Enforcement & Returning Participant Identify | Completed – Approved | Pass (5/5 F4.3 checks; 111/111 Vitest incl. N=3/5/12 PostgreSQL limits & identify privacy; build green) | Approved (2026-12-18) | `feature/participant-limit-identify` | `804c71d` | Pushed & merged into `main` |
 | Phase 4 | F4.4 | Automatic Registration Closure at Configured Count | Completed – Approved | Pass (4/4 F4.4 checks; 114/114 Vitest incl. PostgreSQL closure & admin limit lock; build green) | Approved (2026-12-18) | `feature/automatic-registration-closure` | `cb382c0` | Pushed & merged into `main` |
 | Phase 4 | F4.5 | Random Secret Santa Derangement Engine | Completed – Approved | Pass (4/4 F4.5 checks; 120/120 Vitest incl. 4,500-trial CSPRNG uniformity & PostgreSQL N=3/5/12; build green) | Approved (2026-12-18) | `feature/secret-santa-derangement` | `d0bec7c` | Pushed & merged into `main` |
-| Phase 4 | F4.6 | Non-Self & One-to-One Bijection Assignment Validation | Implemented – Awaiting Owner Testing | Pass (4/4 F4.6 checks; 124/124 Vitest incl. 1,040 property runs & 10-game PostgreSQL stress; build green) | Pending Owner Testing | `feature/assignment-invariant-validation` | Pending push | Not pushed (awaiting approval) |
-| Phase 4 | F4.7 | Private Christmas Child Assignment Retrieval & Reveal Screen | Pending | Not run | Pending | TBD | — | — |
+| Phase 4 | F4.6 | Non-Self & One-to-One Bijection Assignment Validation | Completed – Approved | Pass (4/4 F4.6 checks; 124/124 Vitest incl. 1,040 property runs & 10-game PostgreSQL stress; build green) | Approved (2026-12-18) | `feature/assignment-invariant-validation` | `2bac8f9` | Pushed & merged into `main` |
+| Phase 4 | F4.7 | Private Christmas Child Assignment Retrieval & Reveal Screen | In Progress | Not run | Pending | `feature/private-assignment-retrieval` | — | — |
 | Phase 4 | F4.8 | Atomic Assignment Persistence & Concurrent Final-Slot Registration Handling | Pending | Not run | Pending | TBD | — | — |
 
 *(Subsequent phase features F5.1–F14.1 are tracked in full in `MASTER_IMPLEMENTATION_PLAN.md` and will be promoted into this live execution table as each phase is approved and opened.)*
@@ -112,3 +112,4 @@
 | 2026-12-18 | Phase 4 / F4.5 | Implemented & tested | Implemented CSPRNG (`crypto.randomInt`) rejection-sampled Fisher-Yates derangement engine (`derangement.ts`) and wired atomic `tx.assignment.createMany` inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction on `feature/secret-santa-derangement`. Passed 4,500-trial chi-squared uniformity proof, live PostgreSQL `N=3/5/12` & `N=8` non-determinism tests, all 120/120 Vitest tests, static checks, and production build. Awaiting Owner review & approval. |
 | 2026-12-18 | Phase 4 / F4.5 | Approved & merged | Project Owner explicitly approved Feature `F4.5`, GitHub push, merge into `main`, and start of Feature `F4.6`. |
 | 2026-12-18 | Phase 4 / F4.6 | Implemented & tested | Implemented formal 10-rule Secret Santa invariant validator (`validator.ts`), wired pre-insert invariant & duplicate-generation guard into `registerParticipant()`, and verified 1,040 property stress runs (`N=3..100`), all 10 adversarial violation codes, 4 direct PostgreSQL constraints, and 10 consecutive live game lifecycles (`N=3..15`) on `feature/assignment-invariant-validation`. Passed all 124/124 Vitest tests, static checks, and production build. Awaiting Owner review & approval. |
+| 2026-12-18 | Phase 4 / F4.6 | Approved & merged | Project Owner explicitly approved Feature `F4.6`, GitHub push, merge into `main`, and start of Feature `F4.7`. |
