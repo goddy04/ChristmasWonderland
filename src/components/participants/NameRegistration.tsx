@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { AssignmentReveal } from "@/components/participants/AssignmentReveal";
 import { FestiveCard } from "@/components/shared/FestiveCard";
 import {
   clearStoredParticipantSession,
@@ -422,18 +423,22 @@ export function NameRegistration({ initialStatus }: NameRegistrationProps) {
                 : `Welcome, ${session.displayName}!`}
             </h2>
             {isRegistrationClosed ? (
-              <div
-                data-testid="post-registration-panel"
-                className="mx-auto mt-4 max-w-lg rounded-xl border border-warm-gold/40 bg-midnight-pine/80 p-4 text-sm leading-relaxed text-muted-ivory"
-              >
-                <p className="font-semibold text-gold-shimmer">
-                  All {status.participantLimit ?? status.participantCount} Participants Have Joined
-                </p>
-                <p className="mt-1.5">
-                  Registration has automatically closed and locked for this gathering. Next up:
-                  discovering your secret Christmas child and hanging your heartfelt Christmas
-                  letter on the shared tree.
-                </p>
+              <div data-testid="post-registration-panel">
+                <div className="mx-auto mt-4 max-w-lg rounded-xl border border-warm-gold/40 bg-midnight-pine/80 p-4 text-sm leading-relaxed text-muted-ivory">
+                  <p className="font-semibold text-gold-shimmer">
+                    All {status.participantLimit ?? status.participantCount} Participants Have
+                    Joined
+                  </p>
+                  <p className="mt-1.5">
+                    Registration has automatically closed and locked for this gathering. Open your
+                    private seal below to discover your Secret Santa Christmas child.
+                  </p>
+                </div>
+
+                <AssignmentReveal
+                  participantName={session.displayName}
+                  onSessionInvalid={handleSwitchParticipant}
+                />
               </div>
             ) : (
               <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-ivory">

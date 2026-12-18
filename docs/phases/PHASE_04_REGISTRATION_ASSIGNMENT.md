@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.7` (`feature/private-assignment-retrieval`) — In Progress (`F4.1`–`F4.6` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.6` approved & merged; `F4.7` in progress; `F4.8` pending)
+**Active Feature:** `F4.8` (`feature/registration-concurrency`) — In Progress (`F4.1`–`F4.7` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.7` approved & merged; `F4.8` in progress)
 
 ---
 
@@ -38,7 +38,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
   - Implemented formal invariant validator (`src/services/assignments/validator.ts`) checking all 10 mathematical and domain integrity rules (`INSUFFICIENT_PARTICIPANTS`, `DUPLICATE_INPUT_PARTICIPANT`, `COUNT_MISMATCH`, `SELF_ASSIGNMENT`, `UNKNOWN_SANTA`, `UNKNOWN_CHILD`, `DUPLICATE_SANTA`, `DUPLICATE_CHILD`, `MISSING_SANTA`, `MISSING_CHILD`).
   - Wired `assertValidSecretSantaAssignments()` and a duplicate-generation count guard directly inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction prior to `tx.assignment.createMany()`.
   - Verified defense in depth across 1,040 property stress runs (`N=3..100`), adversarial violation tests, direct PostgreSQL constraints (`chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, cross-game composite FK `P2003`), and 10 consecutive full live PostgreSQL game lifecycles (`N=3..15`). *(Completed – Approved)*
-- **F4.7 (`feature/private-assignment-retrieval`):** Private `GET /api/participants/assignment` & `AssignmentReveal` UI. *(Pending)*
+- **F4.7 (`feature/private-assignment-retrieval`):**
+  - Implemented `X-Participant-Name` Unicode-safe header helper (`src/lib/participants/identity-header.ts`), private assignment service (`src/services/assignments/assignment-service.ts`), and `GET /api/participants/assignment` (`200 OK`, `Cache-Control: no-store`).
+  - Queries strictly by `assignmentAsSanta` for the requesting participant — NEVER exposes any other participant's assignment, never reveals who is assigned to the requester, and enforces `400 MISSING_PARTICIPANT_IDENTITY`, `404 PARTICIPANT_NOT_FOUND`, and `409 ASSIGNMENTS_NOT_READY`.
+  - Built festive wax-sealed `AssignmentReveal` UI mounted inside `NameRegistration`'s post-registration screen with over-the-shoulder click-to-reveal protection, luxury parchment reveal card, contribution progress badge, and **Hide Name** privacy toggle. *(Completed – Approved)*
 - **F4.8 (`feature/registration-concurrency`):** Atomic assignment persistence & concurrent final-slot registration stress tests. *(Pending)*
 
 ---
@@ -73,6 +76,11 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Formal Service Validator (`src/services/assignments/validator.ts`):** Independently asserts out-degree = 1 (every participant gives once), in-degree = 1 (every participant receives once), zero self-assignments, exact count equality, and strict game-domain membership before database writes; throws a non-exposed internal `AppError` with violation codes only (never leaking participant names/IDs).
 - **Transaction & Engine Defense in Depth:** Combines pre-write `existingAssignmentsCount === 0` guard + `assertValidSecretSantaAssignments()` inside `registerParticipant()` with PostgreSQL's `chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`, and composite cross-game FKs.
 
+### F4.7 (Private Christmas Child Retrieval & Festive Reveal Screen)
+- **Unicode-Safe Identity Header (`src/lib/participants/identity-header.ts`):** Encodes/decodes `X-Participant-Name` via URI component encoding so international names (e.g., `Élodie`) transmit cleanly across HTTP/Fetch headers while validating canonical name format (`400 MISSING_PARTICIPANT_IDENTITY` if missing/malformed).
+- **Strict Isolation Service & Route (`src/services/assignments/assignment-service.ts`, `src/app/api/participants/assignment/route.ts`):** Selects strictly `assignmentAsSanta -> childParticipant.displayName` + outgoing `contribution.submittedAt` for the single requesting participant, computes server-UTC `canEditContribution`, and responds with `Cache-Control: no-store`.
+- **Sealed-Envelope Reveal UI (`src/components/participants/AssignmentReveal.tsx`):** Keeps the assigned child shielded behind a crimson-and-gold sealed card until the participant clicks **Reveal My Christmas Child ✦**, unveils the luxury parchment card showing only their assigned child, and provides a one-click **Hide Name** button.
+
 ---
 
 ## 4. Dependencies
@@ -83,7 +91,8 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Feature `F4.3` Approved:** Satisfied (approved and merged into `main` at `23bebcb` on 2026-12-18).
 - **Feature `F4.4` Approved:** Satisfied (approved and merged into `main` at `9ddba7a` on 2026-12-18).
 - **Feature `F4.5` Approved:** Satisfied (approved and merged into `main` at `3434523` on 2026-12-18).
-- Relies on `assignments` DB constraints from `F2.1` and CSPRNG derangement generation from `F4.5`.
+- **Feature `F4.6` Approved:** Satisfied (approved and merged into `main` at `1de93db` on 2026-12-18).
+- Relies on atomic CSPRNG derangement persistence from `F4.5`–`F4.6`, canonical name lookup from `F4.2`, and `NameRegistration` post-registration state from `F4.4`.
 
 ---
 
@@ -118,6 +127,11 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - Created `src/services/assignments/validator.ts` (`validateSecretSantaAssignments`, `assertValidSecretSantaAssignments`).
 - Wired `assertValidSecretSantaAssignments()` and `existingAssignmentsCount === 0` pre-check into `src/services/participants/registration-service.ts`.
 - Added `tests/unit/assignment-validator.test.ts` (1,040 property stress runs + all 10 violation code checks) and `tests/integration/assignment-invariants.test.ts` (4 direct PostgreSQL constraint checks + 10-game multi-size stress run).
+
+### F4.7
+- Created `src/lib/participants/identity-header.ts`, `src/services/assignments/assignment-service.ts`, `src/app/api/participants/assignment/route.ts`, and `src/components/participants/AssignmentReveal.tsx`.
+- Mounted `<AssignmentReveal />` inside `NameRegistration.tsx`'s post-registration panel.
+- Added `tests/components/assignment-reveal.test.tsx` and `tests/integration/private-assignment-retrieval.test.ts` (strict 5-player privacy isolation, Unicode header, pre-assignment gate, and server-UTC `canEditContribution` flip).
 
 ---
 
@@ -154,6 +168,14 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `src/services/assignments/validator.ts`
 - `tests/unit/assignment-validator.test.ts`
 - `tests/integration/assignment-invariants.test.ts`
+
+### F4.7
+- `src/lib/participants/identity-header.ts`
+- `src/services/assignments/assignment-service.ts`
+- `src/app/api/participants/assignment/route.ts`
+- `src/components/participants/AssignmentReveal.tsx`
+- `tests/components/assignment-reveal.test.tsx`
+- `tests/integration/private-assignment-retrieval.test.ts`
 
 ---
 
@@ -204,6 +226,13 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `docs/test-cases/PHASE_04_TEST_CASES.md`
 - `DEVELOPMENT_PROGRESS.md`
 
+### F4.7
+- `src/components/participants/NameRegistration.tsx`
+- `tests/components/name-registration.test.tsx`
+- `docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md`
+- `docs/test-cases/PHASE_04_TEST_CASES.md`
+- `DEVELOPMENT_PROGRESS.md`
+
 ---
 
 ## 8. Database Changes
@@ -216,12 +245,13 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 
 - `POST /api/participants/register` — Registers a unique participant by name (`201 Created`, `Cache-Control: no-store`), returning `{ participant: { id, displayName }, gameId, registrationStatus: "REGISTERED", participantCount, participantLimit, gameStatus, effectiveStatus, assignmentsGenerated }`.
 - `POST /api/participants/identify` *(F4.3)* — Identifies an already-registered participant by canonical normalized name (`200 OK`, `Cache-Control: no-store`) returning `{ gameId, participant: { id, displayName }, gameStatus, effectiveStatus, participantCount, participantLimit, hasAssignment, contributionStatus }`, or uniform `404 PARTICIPANT_NOT_FOUND` without exposing registered names.
+- `GET /api/participants/assignment` *(F4.7)* — Reads `X-Participant-Name` header (`400 MISSING_PARTICIPANT_IDENTITY` if absent/malformed), enforces assignments generated (`409 ASSIGNMENTS_NOT_READY`), and returns ONLY the requester's assigned Christmas child (`{ gameId, participantName, christmasChildName, assignmentStatus: "ASSIGNED", contributionStatus, canEditContribution }`, `200 OK`, `Cache-Control: no-store`).
 
 ---
 
 ## 10. Test Cases
 
-Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`; `TC-04-05-001`–`TC-04-05-004` for `F4.5`; `TC-04-06-001`–`TC-04-06-004` for `F4.6`).
+Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`; `TC-04-05-001`–`TC-04-05-004` for `F4.5`; `TC-04-06-001`–`TC-04-06-004` for `F4.6`; `TC-04-07-001`–`TC-04-07-005` for `F4.7`).
 
 ---
 
@@ -237,21 +267,18 @@ npm run build
 
 ---
 
-## 12. Test Results (F4.1 – F4.6)
+## 12. Test Results (F4.1 – F4.7)
 
-### F4.1 – F4.5 (Approved 2026-12-18)
-- `F4.1`: 7/7 checks passed (103/103 Vitest; merged at `2fec09c`).
-- `F4.2`: 5/5 checks passed (108/108 Vitest; merged at `34d2ab8`).
-- `F4.3`: 5/5 checks passed (111/111 Vitest; merged at `23bebcb`).
-- `F4.4`: 4/4 checks passed (114/114 Vitest; merged at `9ddba7a`).
-- `F4.5`: 4/4 checks passed (120/120 Vitest; merged at `3434523`).
+### F4.1 – F4.6 (Approved 2026-12-18)
+- `F4.1`–`F4.6`: All 29 feature checks passed (124/124 Vitest; latest merge `1de93db`).
 
-### F4.6 (Executed 2026-12-18)
+### F4.7 (Executed 2026-12-18)
 - `npm run format:check`: **Pass** (all matched files cleanly formatted)
 - `npm run typecheck`: **Pass** (0 TypeScript errors)
 - `npm run lint`: **Pass** (0 ESLint errors or warnings)
-- `npm run test`: **Pass** (**36/36 test files, 124/124 tests passed** — 4 new `F4.6` property stress, adversarial validator, PostgreSQL constraint & 10-game stress tests + 120 regression tests)
-- `npm run build`: **Pass** (`prisma generate && next build` compiled all 13 routes cleanly in 2.6s)
+- `npm run test`: **Pass** (**38/38 test files, 128/128 tests passed** — 4 new `F4.7` private assignment isolation, Unicode header & sealed-envelope UI tests + 124 regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled all 14 routes incl. `/api/participants/assignment` cleanly in 4.0s)
+- Live Built Server Probe (port `3023` against `christmas_wonderland_dev`): **Pass** (5/5 assertions True: missing header `400 MISSING_PARTICIPANT_IDENTITY`; `POST` `405`; `/` `200`; regression `/api/health` & `/api/game/status` `200`)
 
 ---
 
@@ -312,8 +339,15 @@ npm run build
 - [x] All 124/124 Vitest tests, static checks, and production build pass.
 - [x] Project Owner reviews/tests `F4.6` and grants explicit approval. (Approved on 2026-12-18)
 
+### F4.7 Acceptance Criteria
+- [x] `GET /api/participants/assignment` enforces `X-Participant-Name` header (`400 MISSING_PARTICIPANT_IDENTITY`), pre-assignment state gate (`409 ASSIGNMENTS_NOT_READY`), unknown participant check (`404 PARTICIPANT_NOT_FOUND` with zero name leaks), and Unicode header decoding.
+- [x] Returns ONLY the requesting participant's own assigned Christmas child (`Cache-Control: no-store`); complete assignment map and other participants' pairings never leave the server.
+- [x] Festive `AssignmentReveal` screen keeps the assigned name shielded behind a wax seal until clicked, reveals only the requester's assigned child on luxury parchment, and lets the user re-hide the name anytime.
+- [x] All 128/128 Vitest tests, static checks, production build, and live built-server probes pass.
+- [x] Project Owner tests `F4.7` in the live running application and grants explicit approval. (Approved on 2026-12-18)
+
 ---
 
 ## 16. Completion Status
 
-**In Progress** (`F4.1`–`F4.5` Approved & Merged; `F4.6` Implemented – Awaiting Owner Testing; `F4.7`–`F4.8` Pending)
+**In Progress** (`F4.1`–`F4.6` Approved & Merged; `F4.7` Implemented – Awaiting Owner Testing; `F4.8` Pending)
