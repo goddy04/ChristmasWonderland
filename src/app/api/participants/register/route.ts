@@ -27,6 +27,7 @@ export const POST = withApiErrorHandling(
       participantCount: result.participantCount,
       participantLimit: result.participantLimit,
       gameStatus: result.gameStatus,
+      registrationClosed: result.registrationClosed,
     });
 
     return apiSuccess(result, {

@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.4` (`feature/automatic-registration-closure`) — In Progress (`F4.1`–`F4.3` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.3` approved & merged; `F4.4` in progress; `F4.5`–`F4.8` pending)
+**Active Feature:** `F4.5` (`feature/secret-santa-derangement`) — In Progress (`F4.1`–`F4.4` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.4` approved & merged; `F4.5` in progress; `F4.6`–`F4.8` pending)
 
 ---
 
@@ -27,7 +27,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
   - Verified configurable participant limits dynamically across `N=3`, `N=5`, and `N=12` (zero hardcoded group size; `(N+1)`-th rejected `409 REGISTRATION_CLOSED`).
   - Implemented `identifyParticipant()` & `POST /api/participants/identify` (`200 OK`, `Cache-Control: no-store`) resolving returning participants via canonical normalized name without creating duplicates, returning accurate `hasAssignment` & `contributionStatus` (`NOT_STARTED` / `DRAFT` / `SUBMITTED`), and returning uniform `404 PARTICIPANT_NOT_FOUND` with zero registered name leakage.
   - Upgraded `NameRegistration.tsx` with **New Participant** / **Already Registered** mode toggle, one-click duplicate-alert resume shortcut, and post-full returning-participant resume form. *(Completed – Approved)*
-- **F4.4 (`feature/automatic-registration-closure`):** Automatic registration closure when configured limit is reached. *(Pending)*
+- **F4.4 (`feature/automatic-registration-closure`):**
+  - Inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction, filling the N-th (final) configured slot atomically transitions `games.status` from `REGISTRATION_OPEN` → `ASSIGNMENTS_GENERATED` (`registrationClosed: true`).
+  - Rejects any `(N+1)`-th registration immediately with `409 REGISTRATION_CLOSED` (before duplicate checks, preventing post-closure name enumeration) and automatically locks `participantLimit` in `/admin` (`409 PARTICIPANT_LIMIT_LOCKED`), while keeping returning-participant `POST /api/participants/identify` fully operational.
+  - Upgraded `NameRegistration.tsx` with celebratory `post-registration-panel`, `registration-closed-banner`, instant UI sync on `409 REGISTRATION_CLOSED`, and 5-second visibility-aware background polling so all open tabs transition automatically upon closure. *(Completed – Approved)*
 - **F4.5 (`feature/secret-santa-derangement`):** CSPRNG Fisher-Yates Secret Santa derangement engine. *(Pending)*
 - **F4.6 (`feature/assignment-invariant-validation`):** Non-self & 1-to-1 bijection validation & property/stress suite. *(Pending)*
 - **F4.7 (`feature/private-assignment-retrieval`):** Private `GET /api/participants/assignment` & `AssignmentReveal` UI. *(Pending)*
@@ -53,6 +56,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Dynamic Limit Proof (`tests/integration/participant-limit-identify.test.ts`):** Executes full sequential limit validation across `N = 3`, `N = 5`, and `N = 12` against live PostgreSQL 17.12, proving zero hardcoded participant counts.
 - **Seamless Resume UI (`src/components/participants/NameRegistration.tsx`):** Adds accessible `tablist` toggle (**New Participant** vs **Already Registered**), a one-click *"Already registered as this name? Resume your spot →"* shortcut inside `duplicate-name-alert`, and keeps the returning-participant resume form available even after all spots are filled (`participantCount >= participantLimit`).
 
+### F4.4 (Automatic Registration Closure)
+- **Atomic Closure Transition (`src/services/participants/registration-service.ts`):** When `nextCount >= locked.participantLimit` inside the Serializable `FOR UPDATE` transaction, validates via `assertValidGameTransition(locked.status, GameStatus.ASSIGNMENTS_GENERATED)`, updates `games.status = ASSIGNMENTS_GENERATED`, and returns `registrationClosed: true` + `gameStatus: "ASSIGNMENTS_GENERATED"`.
+- **Cross-Tab & Error-Driven UI Transition (`src/components/participants/NameRegistration.tsx`):** Polls `GET /api/game/status` every 5 seconds while `status === "REGISTRATION_OPEN"` (pausing cleanly when tab is hidden) and immediately refreshes on `409 REGISTRATION_CLOSED`, switching both registered participants (`post-registration-panel`) and unregistered visitors (`registration-closed-banner` + Resume form) smoothly into post-registration mode.
+
 ---
 
 ## 4. Dependencies
@@ -60,7 +67,8 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Phase 3 (`F3.1`–`F3.3`) Approved:** Satisfied (Phase 3 Completion Approved on 2026-12-18; merged on `main` at `60af66e`).
 - **Feature `F4.1` Approved:** Satisfied (approved and merged into `main` at `2fec09c` on 2026-12-18).
 - **Feature `F4.2` Approved:** Satisfied (approved and merged into `main` at `34d2ab8` on 2026-12-18).
-- Relies on `participants`, `assignments`, and `contributions` tables from `F2.1`, canonical normalization from `F4.2`, and `POST /api/participants/register` from `F4.1`.
+- **Feature `F4.3` Approved:** Satisfied (approved and merged into `main` at `23bebcb` on 2026-12-18).
+- Relies on `participants`, `assignments`, and `contributions` tables from `F2.1`, game state machine transitions from `F2.3`, and registration/identify services from `F4.1`–`F4.3`.
 
 ---
 
@@ -79,6 +87,11 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - Added `identifyParticipant()` to `src/services/participants/registration-service.ts` and created `src/app/api/participants/identify/route.ts`.
 - Upgraded `src/components/participants/NameRegistration.tsx` with returning-participant Resume mode, duplicate-alert shortcut, and post-full resume form.
 - Created `tests/integration/participant-limit-identify.test.ts` (covering `N=3`, `N=5`, `N=12` dynamic limits + `identify` status & privacy checks) and expanded `tests/components/name-registration.test.tsx`.
+
+### F4.4
+- Added automatic transactional `REGISTRATION_OPEN → ASSIGNMENTS_GENERATED` closure and `registrationClosed` flag in `src/services/participants/registration-service.ts` and logged `registrationClosed` in `src/app/api/participants/register/route.ts`.
+- Added 5-second visibility-aware polling, `409 REGISTRATION_CLOSED` auto-sync, `post-registration-panel`, and `registration-closed-banner` in `src/components/participants/NameRegistration.tsx`.
+- Added `tests/integration/automatic-registration-closure.test.ts` and 2 new component transition tests in `tests/components/name-registration.test.tsx`.
 
 ---
 
@@ -102,6 +115,9 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 ### F4.3
 - `src/app/api/participants/identify/route.ts`
 - `tests/integration/participant-limit-identify.test.ts`
+
+### F4.4
+- `tests/integration/automatic-registration-closure.test.ts`
 
 ---
 
@@ -130,6 +146,15 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `docs/test-cases/PHASE_04_TEST_CASES.md`
 - `DEVELOPMENT_PROGRESS.md`
 
+### F4.4
+- `src/services/participants/registration-service.ts`
+- `src/app/api/participants/register/route.ts`
+- `src/components/participants/NameRegistration.tsx`
+- `tests/components/name-registration.test.tsx`
+- `docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md`
+- `docs/test-cases/PHASE_04_TEST_CASES.md`
+- `DEVELOPMENT_PROGRESS.md`
+
 ---
 
 ## 8. Database Changes
@@ -147,7 +172,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 
 ## 10. Test Cases
 
-Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`).
+Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`).
 
 ---
 
@@ -163,19 +188,19 @@ npm run build
 
 ---
 
-## 12. Test Results (F4.1 – F4.3)
+## 12. Test Results (F4.1 – F4.4)
 
-### F4.1 & F4.2 (Approved 2026-12-18)
-- `F4.1`: 7/7 checks passed (103/103 Vitest tests; merged at `2fec09c`).
-- `F4.2`: 5/5 checks passed (108/108 Vitest tests; merged at `34d2ab8`).
+### F4.1 – F4.3 (Approved 2026-12-18)
+- `F4.1`: 7/7 checks passed (103/103 Vitest; merged at `2fec09c`).
+- `F4.2`: 5/5 checks passed (108/108 Vitest; merged at `34d2ab8`).
+- `F4.3`: 5/5 checks passed (111/111 Vitest; merged at `23bebcb`).
 
-### F4.3 (Executed 2026-12-18)
+### F4.4 (Executed 2026-12-18)
 - `npm run format:check`: **Pass** (all matched files cleanly formatted)
 - `npm run typecheck`: **Pass** (0 TypeScript errors)
 - `npm run lint`: **Pass** (0 ESLint errors or warnings)
-- `npm run test`: **Pass** (**31/31 test files, 111/111 tests passed** — 3 new `F4.3` multi-limit `N=3/5/12`, identify privacy & resume UI tests + 108 regression tests)
-- `npm run build`: **Pass** (`prisma generate && next build` compiled all 13 routes incl. `/api/participants/identify` cleanly in 3.9s)
-- Live Built Server Probe (port `3022` against `christmas_wonderland_dev`): **Pass** (6/6 assertions True: unknown `POST /api/participants/identify` HTTP 404 `PARTICIPANT_NOT_FOUND`; invalid `"A"` HTTP 400 `VALIDATION_ERROR`; `GET` HTTP 405; `/` HTTP 200; regression `/api/health` & `/api/game/status` HTTP 200 `ok: true`)
+- `npm run test`: **Pass** (**32/32 test files, 114/114 tests passed** — 3 new `F4.4` PostgreSQL automatic closure & UI transition tests + 111 regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled all 13 routes cleanly in 2.7s)
 
 ---
 
@@ -215,8 +240,15 @@ npm run build
 - [x] All 111/111 Vitest tests, static checks, production build, and live built-server probes pass.
 - [x] Project Owner tests `F4.3` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
+### F4.4 Acceptance Criteria
+- [x] Reaching configured `participantLimit` automatically transitions `games.status` from `REGISTRATION_OPEN` → `ASSIGNMENTS_GENERATED` inside the Serializable `FOR UPDATE` transaction (`registrationClosed: true`).
+- [x] Any `(N+1)`-th registration immediately fails with `409 REGISTRATION_CLOSED` (preventing post-closure name enumeration) and automatically locks `participantLimit` on `/admin` (`409 PARTICIPANT_LIMIT_LOCKED`).
+- [x] Returning participant `POST /api/participants/identify` remains functional after automatic closure, and UI switches seamlessly into post-registration / resume mode (including on `409 REGISTRATION_CLOSED` and via visibility-aware polling).
+- [x] All 114/114 Vitest tests, static checks, and production build pass.
+- [x] Project Owner tests `F4.4` in the live running application and grants explicit approval. (Approved on 2026-12-18)
+
 ---
 
 ## 16. Completion Status
 
-**In Progress** (`F4.1`–`F4.2` Approved & Merged; `F4.3` Implemented – Awaiting Owner Testing; `F4.4`–`F4.8` Pending)
+**In Progress** (`F4.1`–`F4.3` Approved & Merged; `F4.4` Implemented – Awaiting Owner Testing; `F4.5`–`F4.8` Pending)

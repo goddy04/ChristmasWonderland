@@ -3,8 +3,8 @@
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
 **Current Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Current Feature:** `F4.4` – Automatic Registration Closure at Configured Count (`In Progress`)  
-**Active Git Branch:** `feature/automatic-registration-closure`  
+**Current Feature:** `F4.5` – Random Secret Santa Derangement Engine (`In Progress`)  
+**Active Git Branch:** `feature/secret-santa-derangement`  
 **Last Updated:** 2026-12-18
 
 ---
@@ -12,9 +12,9 @@
 ## 1. Current Status Summary
 
 - **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`), Phase 3 (`F3.1`–`F3.3` — Phase 3 approved 2026-12-18).
-- **Completed & Approved Phase 4 Features:** `F4.1` (Participant Name Registration), `F4.2` (Duplicate Name Validation), `F4.3` (Configurable Participant Limits `N=3/5/12` & Returning Participant Identify — approved 2026-12-18).
-- **Currently In Progress:** Phase 4, Feature `F4.4` (`feature/automatic-registration-closure`) — Automatic transactional registration closure (`REGISTRATION_OPEN → ASSIGNMENTS_GENERATED`) upon filling the N-th slot & seamless post-registration UI transition.
-- **Pending User Approval:** None currently (`F4.4` in implementation).
+- **Completed & Approved Phase 4 Features:** `F4.1` (Registration), `F4.2` (Duplicate Validation), `F4.3` (Limits & Identify), `F4.4` (Automatic Registration Closure — approved 2026-12-18).
+- **Currently In Progress:** Phase 4, Feature `F4.5` (`feature/secret-santa-derangement`) — CSPRNG Fisher-Yates uniform Secret Santa derangement engine & atomic assignment generation on final registration.
+- **Pending User Approval:** None currently (`F4.5` in implementation).
 - **Blockers / Local Environment Notes:**
   - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433`. Local dev DB starts with zero hardcoded admin accounts — run `npm run admin:bootstrap` once to set your chosen local dev password securely.
 
@@ -28,7 +28,7 @@
 | Phase 1 | Project Foundation | Completed – Approved | Pass (41/41 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-17) | [PHASE_01_FOUNDATION.md](docs/phases/PHASE_01_FOUNDATION.md) | [PHASE_01_TEST_CASES.md](docs/test-cases/PHASE_01_TEST_CASES.md) |
 | Phase 2 | Database & Backend Foundation | Completed – Approved | Pass (66/66 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_02_DATABASE_BACKEND.md](docs/phases/PHASE_02_DATABASE_BACKEND.md) | [PHASE_02_TEST_CASES.md](docs/test-cases/PHASE_02_TEST_CASES.md) |
 | Phase 3 | Administrator Authentication & Configuration | Completed – Approved | Pass (96/96 Vitest; live PostgreSQL 17.12; build green) | Approved (2026-12-18) | [PHASE_03_ADMIN_AUTH.md](docs/phases/PHASE_03_ADMIN_AUTH.md) | [PHASE_03_TEST_CASES.md](docs/test-cases/PHASE_03_TEST_CASES.md) |
-| Phase 4 | Participant Registration & Secret Santa Engine | In Progress | F4.1–F4.3 Pass (111/111 Vitest; N=3/5/12 & built-server probes; build green) | F4.1–F4.3 Approved (2026-12-18); F4.4 In Progress | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
+| Phase 4 | Participant Registration & Secret Santa Engine | In Progress | F4.1–F4.4 Pass (114/114 Vitest; live PostgreSQL closure & lock tests; build green) | F4.1–F4.4 Approved (2026-12-18); F4.5 In Progress | [PHASE_04_REGISTRATION_ASSIGNMENT.md](docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md) | [PHASE_04_TEST_CASES.md](docs/test-cases/PHASE_04_TEST_CASES.md) |
 | Phase 5 | Christmas Message & Ornament Workflows | Pending | Not run | Pending | TBD | TBD |
 | Phase 6 | Shared Christmas Tree Foundation | Pending | Not run | Pending | TBD | TBD |
 | Phase 7 | Participant Experience Integration | Pending | Not run | Pending | TBD | TBD |
@@ -61,8 +61,8 @@
 | Phase 4 | F4.1 | Participant Name Registration (UI + API + Persistence) | Completed – Approved | Pass (7/7 F4.1 checks; 103/103 Vitest incl. live PostgreSQL & built-server probes; build green) | Approved (2026-12-18) | `feature/participant-registration` | `056a956` | Pushed & merged into `main` |
 | Phase 4 | F4.2 | Case-Insensitive & Whitespace-Normalized Duplicate Name Validation | Completed – Approved | Pass (5/5 F4.2 checks; 108/108 Vitest incl. live PostgreSQL constraint & concurrent race tests; build green) | Approved (2026-12-18) | `feature/duplicate-name-validation` | `b130c84` | Pushed & merged into `main` |
 | Phase 4 | F4.3 | Configurable Participant Limit Enforcement & Returning Participant Identify | Completed – Approved | Pass (5/5 F4.3 checks; 111/111 Vitest incl. N=3/5/12 PostgreSQL limits & identify privacy; build green) | Approved (2026-12-18) | `feature/participant-limit-identify` | `804c71d` | Pushed & merged into `main` |
-| Phase 4 | F4.4 | Automatic Registration Closure at Configured Count | In Progress | Not run | Pending | `feature/automatic-registration-closure` | — | — |
-| Phase 4 | F4.5 | Random Secret Santa Derangement Engine | Pending | Not run | Pending | TBD | — | — |
+| Phase 4 | F4.4 | Automatic Registration Closure at Configured Count | Completed – Approved | Pass (4/4 F4.4 checks; 114/114 Vitest incl. PostgreSQL closure & admin limit lock; build green) | Approved (2026-12-18) | `feature/automatic-registration-closure` | `cb382c0` | Pushed & merged into `main` |
+| Phase 4 | F4.5 | Random Secret Santa Derangement Engine | In Progress | Not run | Pending | `feature/secret-santa-derangement` | — | — |
 | Phase 4 | F4.6 | Non-Self & One-to-One Bijection Assignment Validation | Pending | Not run | Pending | TBD | — | — |
 | Phase 4 | F4.7 | Private Christmas Child Assignment Retrieval & Reveal Screen | Pending | Not run | Pending | TBD | — | — |
 | Phase 4 | F4.8 | Atomic Assignment Persistence & Concurrent Final-Slot Registration Handling | Pending | Not run | Pending | TBD | — | — |
@@ -107,3 +107,5 @@
 | 2026-12-18 | Phase 4 / F4.2 | Approved & merged | Project Owner explicitly approved Feature `F4.2`, GitHub push, merge into `main`, and start of Feature `F4.3`. |
 | 2026-12-18 | Phase 4 / F4.3 | Implemented & tested | Implemented returning-participant `POST /api/participants/identify`, Resume mode + post-full resume + duplicate-alert shortcut in `NameRegistration.tsx`, and live PostgreSQL verification across configurable limits (`N=3`, `N=5`, `N=12`) on `feature/participant-limit-identify`. Passed all 111/111 Vitest tests, static checks, production build, and live built-server probes. Awaiting Owner testing & approval. |
 | 2026-12-18 | Phase 4 / F4.3 | Approved & merged | Project Owner explicitly approved Feature `F4.3`, GitHub push, merge into `main`, and start of Feature `F4.4`. |
+| 2026-12-18 | Phase 4 / F4.4 | Implemented & tested | Implemented transactional automatic registration closure (`REGISTRATION_OPEN → ASSIGNMENTS_GENERATED`) on final N-th registration in `registration-service.ts` plus celebratory post-registration UI, `409 REGISTRATION_CLOSED` recovery sync, and 5s visibility-aware polling in `NameRegistration.tsx` on `feature/automatic-registration-closure`. Passed all 114/114 Vitest tests, static checks, and production build. Awaiting Owner testing & approval. |
+| 2026-12-18 | Phase 4 / F4.4 | Approved & merged | Project Owner explicitly approved Feature `F4.4`, GitHub push, merge into `main`, and start of Feature `F4.5`. |

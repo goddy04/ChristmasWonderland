@@ -5,7 +5,11 @@ import { lockActiveGameRow, withSerializableRetry } from "@/lib/db/transactions"
 import { ConflictError, NotFoundError } from "@/lib/errors/app-error";
 import { validateParticipantName } from "@/lib/participants/name";
 import { getOrCreateActiveGame } from "@/services/game/game-service";
-import { computeEffectiveGameStatus, hasAssignmentsGenerated } from "@/services/game/state-machine";
+import {
+  assertValidGameTransition,
+  computeEffectiveGameStatus,
+  hasAssignmentsGenerated,
+} from "@/services/game/state-machine";
 
 export interface RegisterParticipantInput {
   readonly name: string;
@@ -22,6 +26,7 @@ export interface RegisterParticipantResult {
   readonly participantLimit: number;
   readonly gameStatus: GameStatus;
   readonly effectiveStatus: GameStatus;
+  readonly registrationClosed: boolean;
   readonly assignmentsGenerated: boolean;
 }
 
@@ -145,7 +150,20 @@ export async function registerParticipant(
     }
 
     const nextCount = currentCount + 1;
-    const effectiveStatus = computeEffectiveGameStatus(locked.status, locked.revealAt, clock);
+    let nextStatus: GameStatus = locked.status;
+
+    // F4.4: Automatically close registration inside the same FOR UPDATE transaction
+    // the exact moment the N-th (final) participant fills the configured limit.
+    if (nextCount >= locked.participantLimit) {
+      assertValidGameTransition(locked.status, GameStatus.ASSIGNMENTS_GENERATED);
+      await tx.game.update({
+        where: { id: locked.id },
+        data: { status: GameStatus.ASSIGNMENTS_GENERATED },
+      });
+      nextStatus = GameStatus.ASSIGNMENTS_GENERATED;
+    }
+
+    const effectiveStatus = computeEffectiveGameStatus(nextStatus, locked.revealAt, clock);
 
     return {
       participant: {
@@ -156,9 +174,10 @@ export async function registerParticipant(
       registrationStatus: "REGISTERED",
       participantCount: nextCount,
       participantLimit: locked.participantLimit,
-      gameStatus: locked.status,
+      gameStatus: nextStatus,
       effectiveStatus,
-      assignmentsGenerated: hasAssignmentsGenerated(locked.status),
+      registrationClosed: nextStatus !== GameStatus.REGISTRATION_OPEN,
+      assignmentsGenerated: hasAssignmentsGenerated(nextStatus),
     };
   });
 }
