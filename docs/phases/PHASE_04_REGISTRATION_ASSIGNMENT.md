@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.5` (`feature/secret-santa-derangement`) — Implemented – Awaiting Owner Testing (`F4.1`–`F4.4` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.4` approved & merged; `F4.5` implemented & verified; `F4.6`–`F4.8` pending)
+**Active Feature:** `F4.6` (`feature/assignment-invariant-validation`) — In Progress (`F4.1`–`F4.5` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.5` approved & merged; `F4.6` in progress; `F4.7`–`F4.8` pending)
 
 ---
 
@@ -33,7 +33,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
   - Upgraded `NameRegistration.tsx` with celebratory `post-registration-panel`, `registration-closed-banner`, instant UI sync on `409 REGISTRATION_CLOSED`, and 5-second visibility-aware background polling so all open tabs transition automatically upon closure. *(Completed – Approved)*
 - **F4.5 (`feature/secret-santa-derangement`):**
   - Implemented CSPRNG (`node:crypto` `randomInt`) rejection-sampled Fisher-Yates derangement engine (`src/services/assignments/derangement.ts`) sampling strictly uniformly over all `!N` mathematical derangements for arbitrary `N >= 3` (verified via 4,500-trial chi-squared test on `N=4` covering all 6 4-cycles and 3 disjoint 2+2 cycles, plus arbitrary sizes `3, 4, 5, 7, 12, 25, 100`).
-  - Wired atomic `tx.assignment.createMany` inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction so filling the N-th slot persists all `N` non-self, 1-to-1 Secret Santa pairings and updates `games.status = ASSIGNMENTS_GENERATED` atomically with zero partial sets and zero privacy leakage in logs or public/admin status endpoints. *(Implemented – Awaiting Owner Testing)*
+  - Wired atomic `tx.assignment.createMany` inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction so filling the N-th slot persists all `N` non-self, 1-to-1 Secret Santa pairings and updates `games.status = ASSIGNMENTS_GENERATED` atomically with zero partial sets and zero privacy leakage in logs or public/admin status endpoints. *(Completed – Approved)*
 - **F4.6 (`feature/assignment-invariant-validation`):** Non-self & 1-to-1 bijection validation & property/stress suite. *(Pending)*
 - **F4.7 (`feature/private-assignment-retrieval`):** Private `GET /api/participants/assignment` & `AssignmentReveal` UI. *(Pending)*
 - **F4.8 (`feature/registration-concurrency`):** Atomic assignment persistence & concurrent final-slot registration stress tests. *(Pending)*
@@ -278,7 +278,7 @@ npm run build
 - [x] Filling the N-th participant slot atomically persists exact `N` rows in PostgreSQL `assignments` inside the same Serializable `FOR UPDATE` transaction as registration closure (zero assignments created before N-th slot; zero partial sets).
 - [x] `POST /api/participants/identify` reports `hasAssignment: true` while public `/api/game/status`, `/api/admin/game`, and logs leak zero pairings or child names.
 - [x] All 120/120 Vitest tests, static checks, and production build pass.
-- [ ] Project Owner reviews/tests `F4.5` and grants explicit approval.
+- [x] Project Owner reviews/tests `F4.5` and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
