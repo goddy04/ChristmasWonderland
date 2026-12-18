@@ -3,7 +3,9 @@ import { systemClock, type Clock } from "@/lib/clock/clock";
 import { getPrismaClient } from "@/lib/db/prisma";
 import { lockActiveGameRow, withSerializableRetry } from "@/lib/db/transactions";
 import { ConflictError, NotFoundError } from "@/lib/errors/app-error";
+import { logger } from "@/lib/logging/logger";
 import { validateParticipantName } from "@/lib/participants/name";
+import { generateSecretSantaDerangement } from "@/services/assignments/derangement";
 import { getOrCreateActiveGame } from "@/services/game/game-service";
 import {
   assertValidGameTransition,
@@ -152,15 +154,39 @@ export async function registerParticipant(
     const nextCount = currentCount + 1;
     let nextStatus: GameStatus = locked.status;
 
-    // F4.4: Automatically close registration inside the same FOR UPDATE transaction
+    // F4.4 + F4.5: Automatically close registration and atomically generate uniform
+    // CSPRNG Secret Santa derangement assignments inside the same FOR UPDATE transaction
     // the exact moment the N-th (final) participant fills the configured limit.
     if (nextCount >= locked.participantLimit) {
       assertValidGameTransition(locked.status, GameStatus.ASSIGNMENTS_GENERATED);
+
+      const allParticipants = await tx.participant.findMany({
+        where: { gameId: locked.id },
+        select: { id: true },
+        orderBy: { createdAt: "asc" },
+      });
+
+      const pairs = generateSecretSantaDerangement(allParticipants.map((p) => p.id));
+
+      await tx.assignment.createMany({
+        data: pairs.map((pair) => ({
+          gameId: locked.id,
+          santaParticipantId: pair.santaParticipantId,
+          childParticipantId: pair.childParticipantId,
+        })),
+      });
+
       await tx.game.update({
         where: { id: locked.id },
         data: { status: GameStatus.ASSIGNMENTS_GENERATED },
       });
+
       nextStatus = GameStatus.ASSIGNMENTS_GENERATED;
+
+      logger.info("assignments.generated", {
+        gameId: locked.id,
+        assignmentCount: pairs.length,
+      });
     }
 
     const effectiveStatus = computeEffectiveGameStatus(nextStatus, locked.revealAt, clock);

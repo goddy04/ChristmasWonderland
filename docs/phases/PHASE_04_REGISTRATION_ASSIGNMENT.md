@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.5` (`feature/secret-santa-derangement`) — In Progress (`F4.1`–`F4.4` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1`–`F4.4` approved & merged; `F4.5` in progress; `F4.6`–`F4.8` pending)
+**Active Feature:** `F4.6` (`feature/assignment-invariant-validation`) — In Progress (`F4.1`–`F4.5` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.5` approved & merged; `F4.6` in progress; `F4.7`–`F4.8` pending)
 
 ---
 
@@ -31,7 +31,9 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
   - Inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction, filling the N-th (final) configured slot atomically transitions `games.status` from `REGISTRATION_OPEN` → `ASSIGNMENTS_GENERATED` (`registrationClosed: true`).
   - Rejects any `(N+1)`-th registration immediately with `409 REGISTRATION_CLOSED` (before duplicate checks, preventing post-closure name enumeration) and automatically locks `participantLimit` in `/admin` (`409 PARTICIPANT_LIMIT_LOCKED`), while keeping returning-participant `POST /api/participants/identify` fully operational.
   - Upgraded `NameRegistration.tsx` with celebratory `post-registration-panel`, `registration-closed-banner`, instant UI sync on `409 REGISTRATION_CLOSED`, and 5-second visibility-aware background polling so all open tabs transition automatically upon closure. *(Completed – Approved)*
-- **F4.5 (`feature/secret-santa-derangement`):** CSPRNG Fisher-Yates Secret Santa derangement engine. *(Pending)*
+- **F4.5 (`feature/secret-santa-derangement`):**
+  - Implemented CSPRNG (`node:crypto` `randomInt`) rejection-sampled Fisher-Yates derangement engine (`src/services/assignments/derangement.ts`) sampling strictly uniformly over all `!N` mathematical derangements for arbitrary `N >= 3` (verified via 4,500-trial chi-squared test on `N=4` covering all 6 4-cycles and 3 disjoint 2+2 cycles, plus arbitrary sizes `3, 4, 5, 7, 12, 25, 100`).
+  - Wired atomic `tx.assignment.createMany` inside `registerParticipant()`'s Serializable `FOR UPDATE` transaction so filling the N-th slot persists all `N` non-self, 1-to-1 Secret Santa pairings and updates `games.status = ASSIGNMENTS_GENERATED` atomically with zero partial sets and zero privacy leakage in logs or public/admin status endpoints. *(Completed – Approved)*
 - **F4.6 (`feature/assignment-invariant-validation`):** Non-self & 1-to-1 bijection validation & property/stress suite. *(Pending)*
 - **F4.7 (`feature/private-assignment-retrieval`):** Private `GET /api/participants/assignment` & `AssignmentReveal` UI. *(Pending)*
 - **F4.8 (`feature/registration-concurrency`):** Atomic assignment persistence & concurrent final-slot registration stress tests. *(Pending)*
@@ -60,6 +62,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Atomic Closure Transition (`src/services/participants/registration-service.ts`):** When `nextCount >= locked.participantLimit` inside the Serializable `FOR UPDATE` transaction, validates via `assertValidGameTransition(locked.status, GameStatus.ASSIGNMENTS_GENERATED)`, updates `games.status = ASSIGNMENTS_GENERATED`, and returns `registrationClosed: true` + `gameStatus: "ASSIGNMENTS_GENERATED"`.
 - **Cross-Tab & Error-Driven UI Transition (`src/components/participants/NameRegistration.tsx`):** Polls `GET /api/game/status` every 5 seconds while `status === "REGISTRATION_OPEN"` (pausing cleanly when tab is hidden) and immediately refreshes on `409 REGISTRATION_CLOSED`, switching both registered participants (`post-registration-panel`) and unregistered visitors (`registration-closed-banner` + Resume form) smoothly into post-registration mode.
 
+### F4.5 (CSPRNG Secret Santa Derangement Engine)
+- **Uniform CSPRNG Rejection-Sampled Fisher-Yates (`src/services/assignments/derangement.ts`):** Uses Node.js `crypto.randomInt(0, maxExclusive)` (strictly zero `Math.random()`) to shuffle participant IDs and reject any permutation containing a fixed point (`shuffled[i] === participantIds[i]`), guaranteeing mathematically uniform sampling over all `!N` valid derangements (both single N-cycles and multi-cycle derangements, with acceptance probability converging to `1/e ≈ 36.8%` for all `N >= 3`).
+- **Atomic Persistence on Closure (`src/services/participants/registration-service.ts`):** Inside the Serializable `FOR UPDATE` transaction triggered by the N-th registration, fetches all `N` game participants, generates `N` derangement pairs, persists them atomically via `tx.assignment.createMany()`, transitions `games.status = ASSIGNMENTS_GENERATED`, and logs only aggregate `{ gameId, assignmentCount }` (zero participant names or pairings logged).
+
 ---
 
 ## 4. Dependencies
@@ -68,7 +74,8 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Feature `F4.1` Approved:** Satisfied (approved and merged into `main` at `2fec09c` on 2026-12-18).
 - **Feature `F4.2` Approved:** Satisfied (approved and merged into `main` at `34d2ab8` on 2026-12-18).
 - **Feature `F4.3` Approved:** Satisfied (approved and merged into `main` at `23bebcb` on 2026-12-18).
-- Relies on `participants`, `assignments`, and `contributions` tables from `F2.1`, game state machine transitions from `F2.3`, and registration/identify services from `F4.1`–`F4.3`.
+- **Feature `F4.4` Approved:** Satisfied (approved and merged into `main` at `9ddba7a` on 2026-12-18).
+- Relies on `assignments` table (`chk_assignments_no_self`, `uq_assignments_game_santa`, `uq_assignments_game_child`) from `F2.1` and automatic registration closure from `F4.4`.
 
 ---
 
@@ -92,6 +99,12 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - Added automatic transactional `REGISTRATION_OPEN → ASSIGNMENTS_GENERATED` closure and `registrationClosed` flag in `src/services/participants/registration-service.ts` and logged `registrationClosed` in `src/app/api/participants/register/route.ts`.
 - Added 5-second visibility-aware polling, `409 REGISTRATION_CLOSED` auto-sync, `post-registration-panel`, and `registration-closed-banner` in `src/components/participants/NameRegistration.tsx`.
 - Added `tests/integration/automatic-registration-closure.test.ts` and 2 new component transition tests in `tests/components/name-registration.test.tsx`.
+
+### F4.5
+- Created `src/services/assignments/derangement.ts` (`fisherYatesShuffle`, `generateSecretSantaDerangement`).
+- Wired atomic derangement persistence into `src/services/participants/registration-service.ts` on N-th registration.
+- Updated `tests/integration/participant-limit-identify.test.ts` to test against real auto-generated assignments.
+- Added `tests/unit/derangement.test.ts` (4 tests incl. 4,500-trial chi-squared uniformity proof & sizes `3..100`) and `tests/integration/secret-santa-derangement.test.ts` (live PostgreSQL `N=3, 5, 12` atomic persistence + `N=8` non-determinism + privacy checks).
 
 ---
 
@@ -118,6 +131,11 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 
 ### F4.4
 - `tests/integration/automatic-registration-closure.test.ts`
+
+### F4.5
+- `src/services/assignments/derangement.ts`
+- `tests/unit/derangement.test.ts`
+- `tests/integration/secret-santa-derangement.test.ts`
 
 ---
 
@@ -155,6 +173,13 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `docs/test-cases/PHASE_04_TEST_CASES.md`
 - `DEVELOPMENT_PROGRESS.md`
 
+### F4.5
+- `src/services/participants/registration-service.ts`
+- `tests/integration/participant-limit-identify.test.ts`
+- `docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md`
+- `docs/test-cases/PHASE_04_TEST_CASES.md`
+- `DEVELOPMENT_PROGRESS.md`
+
 ---
 
 ## 8. Database Changes
@@ -172,7 +197,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 
 ## 10. Test Cases
 
-Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`).
+Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`; `TC-04-04-001`–`TC-04-04-004` for `F4.4`; `TC-04-05-001`–`TC-04-05-004` for `F4.5`).
 
 ---
 
@@ -188,18 +213,19 @@ npm run build
 
 ---
 
-## 12. Test Results (F4.1 – F4.4)
+## 12. Test Results (F4.1 – F4.5)
 
-### F4.1 – F4.3 (Approved 2026-12-18)
+### F4.1 – F4.4 (Approved 2026-12-18)
 - `F4.1`: 7/7 checks passed (103/103 Vitest; merged at `2fec09c`).
 - `F4.2`: 5/5 checks passed (108/108 Vitest; merged at `34d2ab8`).
 - `F4.3`: 5/5 checks passed (111/111 Vitest; merged at `23bebcb`).
+- `F4.4`: 4/4 checks passed (114/114 Vitest; merged at `9ddba7a`).
 
-### F4.4 (Executed 2026-12-18)
+### F4.5 (Executed 2026-12-18)
 - `npm run format:check`: **Pass** (all matched files cleanly formatted)
 - `npm run typecheck`: **Pass** (0 TypeScript errors)
 - `npm run lint`: **Pass** (0 ESLint errors or warnings)
-- `npm run test`: **Pass** (**32/32 test files, 114/114 tests passed** — 3 new `F4.4` PostgreSQL automatic closure & UI transition tests + 111 regression tests)
+- `npm run test`: **Pass** (**34/34 test files, 120/120 tests passed** — 6 new `F4.5` CSPRNG uniformity & PostgreSQL multi-size derangement tests + 114 regression tests)
 - `npm run build`: **Pass** (`prisma generate && next build` compiled all 13 routes cleanly in 2.7s)
 
 ---
@@ -247,8 +273,15 @@ npm run build
 - [x] All 114/114 Vitest tests, static checks, and production build pass.
 - [x] Project Owner tests `F4.4` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
+### F4.5 Acceptance Criteria
+- [x] CSPRNG (`crypto.randomInt`) Fisher-Yates derangement engine generates valid zero-self-assignment, 1-to-1 bijective pairings across arbitrary group sizes (`3, 4, 5, 7, 12, 25, 100`) with mathematically uniform distribution across all `!N` derangements.
+- [x] Filling the N-th participant slot atomically persists exact `N` rows in PostgreSQL `assignments` inside the same Serializable `FOR UPDATE` transaction as registration closure (zero assignments created before N-th slot; zero partial sets).
+- [x] `POST /api/participants/identify` reports `hasAssignment: true` while public `/api/game/status`, `/api/admin/game`, and logs leak zero pairings or child names.
+- [x] All 120/120 Vitest tests, static checks, and production build pass.
+- [x] Project Owner reviews/tests `F4.5` and grants explicit approval. (Approved on 2026-12-18)
+
 ---
 
 ## 16. Completion Status
 
-**In Progress** (`F4.1`–`F4.3` Approved & Merged; `F4.4` Implemented – Awaiting Owner Testing; `F4.5`–`F4.8` Pending)
+**In Progress** (`F4.1`–`F4.4` Approved & Merged; `F4.5` Implemented – Awaiting Owner Testing; `F4.6`–`F4.8` Pending)

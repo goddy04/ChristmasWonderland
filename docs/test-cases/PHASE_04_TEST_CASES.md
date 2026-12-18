@@ -1,7 +1,7 @@
 # PHASE_04_TEST_CASES.md — Participant Registration and Secret Santa Engine Test Cases
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
-**Feature Scope:** `F4.1`–`F4.3` (`Completed – Approved`), `F4.4` (`Implemented – Awaiting Owner Testing`), `F4.5`–`F4.8` (`Pending`)  
+**Feature Scope:** `F4.1`–`F4.4` (`Completed – Approved`), `F4.5` (`Implemented – Awaiting Owner Testing`), `F4.6`–`F4.8` (`Pending`)  
 **Execution Environment:** Local PostgreSQL 17.12 (`127.0.0.1:5433`, `christmas_wonderland_dev` & `christmas_wonderland_test`), Node.js v22.14.0  
 **Execution Date:** 2026-12-18
 
@@ -53,3 +53,14 @@
 | `TC-04-04-002` | F4.4 | UI final-slot transition: verify N-th participant submission immediately updates status pill to `ASSIGNMENTS GENERATED`, renders celebratory `post-registration-panel`, and announces final-spot closure | `NameRegistration.tsx` updated | Run `tests/components/name-registration.test.tsx` Test #5 | `public-status-badge` shows `ASSIGNMENTS GENERATED`, `post-registration-panel` & `role="status"` rendered | Passed cleanly | Pass | 2026-12-18 |
 | `TC-04-04-003` | F4.4 | UI `(N+1)`-th latecomer sync: verify hitting `409 REGISTRATION_CLOSED` automatically fetches `/api/game/status`, renders `registration-closed-banner`, preserves error alert, and switches into Resume mode | `NameRegistration.tsx` updated | Run `tests/components/name-registration.test.tsx` Test #6 | `registration-closed-banner`, `role="alert"`, and `Resume My Spot` button rendered smoothly | Passed cleanly | Pass | 2026-12-18 |
 | `TC-04-04-004` | F4.4 | Full static check, build & regression suite: verify `format:check`, `typecheck`, `lint`, `npm run build`, and all 114 Vitest tests (3 new `F4.4` + 111 regression tests) pass cleanly | Full codebase + live PostgreSQL 17.12 | Run `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` | 0 errors; 32/32 test files, 114/114 tests pass; `next build` green | All static checks green; 32/32 files, 114/114 tests passed; `next build` compiled in 2.7s | Pass | 2026-12-18 |
+
+---
+
+## Detailed Test Case Records — Feature F4.5
+
+| Test ID | Feature ID | Test Objective | Prerequisites | Test Steps | Expected Result | Actual Result | Execution Status | Execution Date |
+|---|---|---|---|---|---|---|---|---|
+| `TC-04-05-001` | F4.5 | Unit validation & error guards: verify derangement rejects `<3` participants, duplicate IDs, and exhausted pathological RNG, and generates valid zero-self-assignment 1-to-1 bijections for sizes `3, 4, 5, 7, 12, 25, 100` | `src/services/assignments/derangement.ts` created | Run `tests/unit/derangement.test.ts` Tests #1 & #2 | All invalid inputs rejected cleanly; all 7 group sizes (`3..100`) yield exact 1-to-1 derangements | Passed cleanly | Pass | 2026-12-18 |
+| `TC-04-05-002` | F4.5 | Statistical uniformity & randomness proof: verify 4,500 CSPRNG trials for `N=4` cover all `!4 = 9` exact derangements (both 6 4-cycles & 3 disjoint 2+2 cycles) passing chi-squared test, and 10 runs for `N=10` produce distinct permutations | `src/services/assignments/derangement.ts` created | Run `tests/unit/derangement.test.ts` Tests #3 & #4 | All 9 derangements observed (`>350` each on 2+2 cycles), chi-squared `<35`, `>=8/10` distinct `N=10` runs | Passed cleanly in 23ms | Pass | 2026-12-18 |
+| `TC-04-05-003` | F4.5 | Atomic PostgreSQL persistence & privacy across `N=3, 5, 12` and non-determinism on `N=8`: verify 0 rows before N-th slot, exact `N` non-self bijective rows on N-th slot, `identify` shows `hasAssignment: true` without child leaks, public/admin APIs leak 0 pairings, and 4 independent `N=8` runs yield distinct sets | Live PostgreSQL 17.12 `christmas_wonderland_test` | Execute `tests/integration/secret-santa-derangement.test.ts` | Exact `N` valid assignments persisted atomically for `N=3, 5, 12`; zero leaks; `>=3/4` distinct `N=8` runs | Passed cleanly against live PostgreSQL 17.12 | Pass | 2026-12-18 |
+| `TC-04-05-004` | F4.5 | Full static check, build & regression suite: verify `format:check`, `typecheck`, `lint`, `npm run build`, and all 120 Vitest tests (6 new `F4.5` + 114 regression tests) pass cleanly | Full codebase + live PostgreSQL 17.12 | Run `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` | 0 errors; 34/34 test files, 120/120 tests pass; `next build` green | All static checks green; 34/34 files, 120/120 tests passed; `next build` compiled in 2.7s | Pass | 2026-12-18 |

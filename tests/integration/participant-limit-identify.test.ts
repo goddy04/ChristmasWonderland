@@ -134,7 +134,7 @@ describe("Phase 4 F4.3 — Configurable Participant Limits (3, 5, 12) & Returnin
       { prisma, clock }
     );
 
-    // Register 3 participants filling the game completely
+    // Register first 2 of 3 participants (still REGISTRATION_OPEN -> hasAssignment: false)
     const r1 = await (
       await registerRoute(
         makePost("http://localhost:3000/api/participants/register", { name: "Godwin" })
@@ -145,13 +145,8 @@ describe("Phase 4 F4.3 — Configurable Participant Limits (3, 5, 12) & Returnin
         makePost("http://localhost:3000/api/participants/register", { name: "Clara" })
       )
     ).json();
-    const r3 = await (
-      await registerRoute(
-        makePost("http://localhost:3000/api/participants/register", { name: "David" })
-      )
-    ).json();
 
-    // Returning participant identifies with mixed case + padding while full -> 200 OK, zero duplicate created
+    // Returning participant identifies with mixed case + padding while open -> 200 OK, zero duplicate created
     const resumeOpenRes = await identifyRoute(
       makePost("http://localhost:3000/api/participants/identify", { name: "  GODWIN  " })
     );
@@ -166,11 +161,17 @@ describe("Phase 4 F4.3 — Configurable Participant Limits (3, 5, 12) & Returnin
         id: r1.data.participant.id,
         displayName: "Godwin",
       },
-      participantCount: 3,
+      participantCount: 2,
       participantLimit: 3,
       hasAssignment: false,
       contributionStatus: "NOT_STARTED",
     });
+    expect(await prisma.participant.count({ where: { gameId: game.gameId } })).toBe(2);
+
+    // Register 3rd (final) participant -> automatically closes & generates all 3 assignments!
+    await registerRoute(
+      makePost("http://localhost:3000/api/participants/register", { name: "David" })
+    );
     expect(await prisma.participant.count({ where: { gameId: game.gameId } })).toBe(3);
 
     // Unknown name returns uniform 404 and leaks ZERO registered names
@@ -185,25 +186,19 @@ describe("Phase 4 F4.3 — Configurable Participant Limits (3, 5, 12) & Returnin
     expect(unknownText).not.toContain("Clara");
     expect(unknownText).not.toContain("David");
 
-    // Simulate ASSIGNMENTS_GENERATED + DRAFT & SUBMITTED contributions -> verify accurate status
+    // Advance to CONTRIBUTIONS_IN_PROGRESS and attach DRAFT + SUBMITTED contributions
+    // onto the real auto-generated Assignment rows for Godwin and Clara
     await prisma.game.update({
       where: { id: game.gameId },
       data: { status: GameStatus.CONTRIBUTIONS_IN_PROGRESS },
     });
 
-    const a1 = await prisma.assignment.create({
-      data: {
-        gameId: game.gameId,
-        santaParticipantId: r1.data.participant.id,
-        childParticipantId: r2.data.participant.id,
-      },
+    const a1 = await prisma.assignment.findFirstOrThrow({
+      where: { gameId: game.gameId, santaParticipantId: r1.data.participant.id },
     });
-    const a2 = await prisma.assignment.create({
-      data: {
-        gameId: game.gameId,
-        santaParticipantId: r2.data.participant.id,
-        childParticipantId: r3.data.participant.id,
-      },
+    const a2 = await prisma.assignment.findFirstOrThrow({
+      where: { gameId: game.gameId, santaParticipantId: r2.data.participant.id },
+      include: { childParticipant: { select: { displayName: true } } },
     });
     const design = await prisma.ornamentDesign.findFirstOrThrow();
 
@@ -211,7 +206,7 @@ describe("Phase 4 F4.3 — Configurable Participant Limits (3, 5, 12) & Returnin
       data: {
         gameId: game.gameId,
         assignmentId: a1.id,
-        messageContent: "Draft note for Clara",
+        messageContent: "Draft note for child",
         alias: "DraftElf",
         submittedAt: null,
       },
@@ -220,7 +215,7 @@ describe("Phase 4 F4.3 — Configurable Participant Limits (3, 5, 12) & Returnin
       data: {
         gameId: game.gameId,
         assignmentId: a2.id,
-        messageContent: "Submitted letter for David",
+        messageContent: "Submitted letter for child",
         alias: "StarElf",
         ornamentDesignId: design.id,
         treeSlotIndex: 0,
@@ -244,7 +239,7 @@ describe("Phase 4 F4.3 — Configurable Participant Limits (3, 5, 12) & Returnin
     expect(submittedIdentify.data.hasAssignment).toBe(true);
     expect(submittedIdentify.data.contributionStatus).toBe("SUBMITTED");
     // Privacy check: identify NEVER leaks child's name, message, or alias!
-    expect(JSON.stringify(submittedIdentify)).not.toContain("David");
+    expect(JSON.stringify(submittedIdentify)).not.toContain(a2.childParticipant.displayName);
     expect(JSON.stringify(submittedIdentify)).not.toContain("StarElf");
   });
 });
