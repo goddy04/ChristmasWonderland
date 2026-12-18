@@ -2,8 +2,8 @@
 
 **Project:** Christmas Wonderland  
 **GitHub Repository:** `https://github.com/goddy04/ChristmasWonderland`  
-**Current Phase:** Phase 8 – Magical Christmas Reveal  
-**Current Feature:** Phase 7 (`F7.1`–`F7.3`) Completed – Approved; starting Phase 8 (`F8.1`–`F8.3`)  
+**Current Phase:** Phase 9 – Game Reset and Recovery  
+**Current Feature:** Phase 8 (`F8.1`–`F8.3`) Completed – Approved; starting Phase 9 (`F9.1`)  
 **Active Git Branch:** `main`  
 **Last Updated:** 2026-12-18
 
@@ -11,9 +11,9 @@
 
 ## 1. Current Status Summary
 
-- **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`), Phase 3 (`F3.1`–`F3.3`), Phase 4 (`F4.1`–`F4.8`), Phase 5 (`F5.1`–`F5.4`), Phase 6 (`F6.1`–`F6.3`), Phase 7 (`F7.1`–`F7.3` — completed 2026-12-18).
+- **Completed & Approved Phases:** Phase 0 (`F0.1`), Phase 1 (`F1.1`–`F1.4`), Phase 2 (`F2.1`–`F2.3`), Phase 3 (`F3.1`–`F3.3`), Phase 4 (`F4.1`–`F4.8`), Phase 5 (`F5.1`–`F5.4`), Phase 6 (`F6.1`–`F6.3`), Phase 7 (`F7.1`–`F7.3`), Phase 8 (`F8.1`–`F8.3` — completed 2026-12-18).
 - **Standing Autonomous Approval Directive (2026-12-18):** Project Owner explicitly granted standing approval for all subsequent features, GitHub pushes, and merges into `main` provided all automated test cases, static checks, and builds pass cleanly.
-- **Currently In Progress:** Phase 8 – Magical Christmas Reveal (`F8.1`–`F8.3`).
+- **Currently In Progress:** Phase 9 – Game Reset and Recovery (`F9.1`).
 - **Blockers / Local Environment Notes:**
   - None. Isolated local native PostgreSQL 17.12 dev/test databases (`christmas_wonderland_dev`, `christmas_wonderland_test`) are running on `127.0.0.1:5433`. Local dev DB starts with zero hardcoded admin accounts — run `npm run admin:bootstrap` once to set your chosen local dev password securely.
 
@@ -31,8 +31,8 @@
 | Phase 5 | Christmas Message & Ornament Workflows | Completed – Approved | Pass (145/145 Vitest; live PostgreSQL 17.12; build green) | Standing Approval (2026-12-18) | [PHASE_05_MESSAGES_ORNAMENTS.md](docs/phases/PHASE_05_MESSAGES_ORNAMENTS.md) | [PHASE_05_TEST_CASES.md](docs/test-cases/PHASE_05_TEST_CASES.md) |
 | Phase 6 | Shared Christmas Tree Foundation | Completed – Approved | Pass (149/149 Vitest; 3D + 2D fallback + sync; build green) | Standing Approval (2026-12-18) | [PHASE_06_CHRISTMAS_TREE.md](docs/phases/PHASE_06_CHRISTMAS_TREE.md) | [PHASE_06_TEST_CASES.md](docs/test-cases/PHASE_06_TEST_CASES.md) |
 | Phase 7 | Participant Experience Integration | Completed – Approved | Pass (151/151 Vitest; unified tree + journey + countdown; build green) | Standing Approval (2026-12-18) | [PHASE_07_INTEGRATION.md](docs/phases/PHASE_07_INTEGRATION.md) | [PHASE_07_TEST_CASES.md](docs/test-cases/PHASE_07_TEST_CASES.md) |
-| Phase 8 | Magical Christmas Reveal | In Progress | Starting | Standing Approval | TBD | TBD |
-| Phase 9 | Game Reset & Recovery | Pending | Not run | Pending | TBD | TBD |
+| Phase 8 | Magical Christmas Reveal | Completed – Approved | Pass (153/153 Vitest; server-UTC timing & recipient isolation; build green) | Standing Approval (2026-12-18) | [PHASE_08_REVEAL.md](docs/phases/PHASE_08_REVEAL.md) | [PHASE_08_TEST_CASES.md](docs/test-cases/PHASE_08_TEST_CASES.md) |
+| Phase 9 | Game Reset & Recovery | In Progress | Starting | Standing Approval | TBD | TBD |
 | Phase 10 | Security & Edge-Case Hardening | Pending | Not run | Pending | TBD | TBD |
 | Phase 11 | Comprehensive Quality Assurance | Pending | Not run | Pending | TBD | TBD |
 | Phase 12 | Performance & Responsive Optimization | Pending | Not run | Pending | TBD | TBD |
@@ -74,7 +74,9 @@
 | Phase 6 | F6.3 | Cross-Browser Shared Tree Synchronization & WebGL Fallback | Completed – Approved | Pass (149/149 Vitest; 2D fallback & sync verified; build green) | Standing Approval (2026-12-18) | `feature/shared-tree-sync-fallback` | `d2edb96` | Pushed & merged into `main` |
 | Phase 7 | F7.1 | Unified Tree-Centered Welcome, Registration & Waiting Flow | Completed – Approved | Pass (HomePage + WonderlandExperience verified; build green) | Standing Approval (2026-12-18) | `feature/integrated-welcome-waiting` | `77ec393` | Pushed & merged into `main` |
 | Phase 7 | F7.2 | Integrated Assignment Reveal → Letter Writing → Ornament Placement Journey | Completed – Approved | Pass (journey-flow choreography verified; build green) | Standing Approval (2026-12-18) | `feature/integrated-contribution-journey` | `1adb31e` | Pushed & merged into `main` |
-| Phase 7 | F7.3 | Post-Contribution Waiting Experience, Server-Synced Reveal Countdown & Error Recovery | Completed – Approved | Pass (151/151 Vitest; countdown HUD & recovery verified; build green) | Standing Approval (2026-12-18) | `feature/reveal-countdown-recovery` | Merged into `main` | Pushed & merged into `main` |
+| Phase 7 | F7.3 | Post-Contribution Waiting Experience, Server-Synced Reveal Countdown & Error Recovery | Completed – Approved | Pass (151/151 Vitest; countdown HUD & recovery verified; build green) | Standing Approval (2026-12-18) | `feature/reveal-countdown-recovery` | `c7bb8c6` | Pushed & merged into `main` |
+| Phase 8 | F8.1 | Server-Side Reveal Timing Gate & Recipient Authorization API | Completed – Approved | Pass (live PostgreSQL 4-player timing & isolation matrix green) | Standing Approval (2026-12-18) | `feature/reveal-authorization-api` | `9d04837` | Pushed & merged into `main` |
+| Phase 8 | F8.2–F8.3 | Automatic Reveal Detection, Personal Ornament Highlight & Magical Letter Reveal | Completed – Approved | Pass (153/153 Vitest; highlight + parchment modal verified; build green) | Standing Approval (2026-12-18) | `feature/magical-letter-reveal` | Merged into `main` | Pushed & merged into `main` |
 
 *(Subsequent phase features F5.1–F14.1 are tracked in full in `MASTER_IMPLEMENTATION_PLAN.md` and will be promoted into this live execution table as each phase is approved and opened.)*
 
