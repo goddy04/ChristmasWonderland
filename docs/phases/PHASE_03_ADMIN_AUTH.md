@@ -2,8 +2,8 @@
 
 **Phase:** Phase 3 – Administrator Authentication and Configuration  
 **Phase Status:** In Progress  
-**Active Feature:** `F3.2` (`feature/admin-game-configuration`) — Implemented – Awaiting Owner Testing (`F3.1` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F3.1` approved & merged; `F3.2` implemented & verified; `F3.3` pending)
+**Active Feature:** `F3.3` (`feature/admin-game-status`) — In Progress (`F3.1` & `F3.2` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F3.1` & `F3.2` approved & merged; `F3.3` in progress)
 
 ---
 
@@ -25,7 +25,7 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 4, 12.1, 14, and Phase 3, `API_SP
 - **F3.2 (`feature/admin-game-configuration`):**
   - `POST /api/admin/game/configure` enforcing CSRF origin + active administrator session, Zod payload validation (`participantLimit` integer `3..100`, valid ISO 8601 UTC `revealAt`, valid IANA `adminTimezone`), and Serializable PostgreSQL `FOR UPDATE` row-locked updates.
   - Transitions `SETUP → REGISTRATION_OPEN`, prevents lowering `participantLimit <= registeredCount` while registration is open (`409 INVALID_PARTICIPANT_LIMIT`), locks `participantLimit` after assignments exist (`409 PARTICIPANT_LIMIT_LOCKED`), and locks configuration once reveal starts (`409 REVEAL_ALREADY_STARTED`).
-  - Luxury Christmas `GameConfiguration` UI on `/admin` with dynamic participant count input + quick presets, IANA timezone selector (auto-detecting browser timezone in `SETUP`), `datetime-local` reveal picker, live local + canonical UTC confirmation preview, and persistence across refreshes. *(Implemented – Awaiting Owner Testing)*
+  - Luxury Christmas `GameConfiguration` UI on `/admin` with dynamic participant count input + quick presets, IANA timezone selector (auto-detecting browser timezone in `SETUP`), `datetime-local` reveal picker, live local + canonical UTC confirmation preview, and persistence across refreshes. *(Completed – Approved)*
 - **F3.3 (`feature/admin-game-status`):** Aggregate game status API (`GET /api/admin/game`) and shareable participant link UI with strict zero-private-message visibility. *(Pending)*
 
 ---
@@ -221,7 +221,7 @@ npm run build
 - [x] Invalid limits (`<3`, `>100`, non-integer), past reveal timestamps, and invalid timezones fail with `400 VALIDATION_ERROR`; lowering limit `<= registeredCount` fails with `409 INVALID_PARTICIPANT_LIMIT`; post-assignment limit edits fail with `409 PARTICIPANT_LIMIT_LOCKED`; post-reveal edits fail with `409 REVEAL_ALREADY_STARTED`.
 - [x] `/admin` displays `GameConfiguration` with live local + UTC preview and preserves saved configuration across browser refreshes.
 - [x] All 88/88 Vitest tests, static checks, production build, and live built-server probes pass.
-- [ ] Project Owner tests `F3.2` in the live running application and grants explicit approval.
+- [x] Project Owner tests `F3.2` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
 ---
 
