@@ -1,0 +1,9 @@
+.pgdata
+.env
+.env.*
+!.env.example
+.neon
+test-results
+playwright-report
+coverage
+*.log

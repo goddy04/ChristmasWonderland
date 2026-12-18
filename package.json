@@ -4,6 +4,7 @@
   "private": true,
   "description": "Immersive 3D Christmas Secret Santa web application",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",

@@ -29,6 +29,8 @@ const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     APP_URL: optionalNonEmptyString,
+    VERCEL_PROJECT_PRODUCTION_URL: optionalNonEmptyString,
+    VERCEL_URL: optionalNonEmptyString,
     DATABASE_URL: postgresUrlSchema,
     DIRECT_URL: postgresUrlSchema,
     TEST_DATABASE_URL: postgresUrlSchema,
@@ -50,8 +52,14 @@ const serverEnvSchema = z
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   })
   .superRefine((data, ctx) => {
+    const vercelHost = data.VERCEL_PROJECT_PRODUCTION_URL ?? data.VERCEL_URL;
+    const vercelFallbackUrl = vercelHost
+      ? `https://${vercelHost.replace(/^https?:\/\//i, "")}`
+      : undefined;
     const resolvedAppUrl =
-      data.APP_URL ?? (data.NODE_ENV === "production" ? undefined : "http://localhost:3000");
+      data.APP_URL ??
+      vercelFallbackUrl ??
+      (data.NODE_ENV === "production" ? undefined : "http://localhost:3000");
 
     if (!resolvedAppUrl) {
       ctx.addIssue({
@@ -122,7 +130,13 @@ export function parseServerEnv(
     throw new EnvValidationError(issues);
   }
 
-  const resolvedAppUrl = appUrlSchema.parse(result.data.APP_URL ?? "http://localhost:3000");
+  const vercelHost = result.data.VERCEL_PROJECT_PRODUCTION_URL ?? result.data.VERCEL_URL;
+  const vercelFallbackUrl = vercelHost
+    ? `https://${vercelHost.replace(/^https?:\/\//i, "")}`
+    : undefined;
+  const resolvedAppUrl = appUrlSchema.parse(
+    result.data.APP_URL ?? vercelFallbackUrl ?? "http://localhost:3000"
+  );
 
   return {
     nodeEnv: result.data.NODE_ENV,
