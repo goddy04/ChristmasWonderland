@@ -18,6 +18,8 @@ export interface TreeOrnament3DProps {
   readonly onSelect?: (ornament: PublicTreeOrnamentDto) => void;
 }
 
+const SHARED_ORNAMENT_GEOMETRY_CACHE = new Map<OrnamentShape, THREE.BufferGeometry>();
+
 export function buildOrnamentGeometry(shape: OrnamentShape): THREE.BufferGeometry {
   switch (shape) {
     case "teardrop": {
@@ -54,6 +56,16 @@ export function buildOrnamentGeometry(shape: OrnamentShape): THREE.BufferGeometr
   }
 }
 
+export function getSharedOrnamentGeometry(shape: OrnamentShape): THREE.BufferGeometry {
+  const cached = SHARED_ORNAMENT_GEOMETRY_CACHE.get(shape);
+  if (cached) {
+    return cached;
+  }
+  const built = buildOrnamentGeometry(shape);
+  SHARED_ORNAMENT_GEOMETRY_CACHE.set(shape, built);
+  return built;
+}
+
 export function TreeOrnament3D({
   ornament,
   slot,
@@ -68,7 +80,7 @@ export function TreeOrnament3D({
   const [hovered, setHovered] = useState(false);
 
   const config = ornament.ornamentDesign.materialConfig;
-  const bodyGeometry = useMemo(() => buildOrnamentGeometry(config.shape), [config.shape]);
+  const bodyGeometry = useMemo(() => getSharedOrnamentGeometry(config.shape), [config.shape]);
 
   useFrame(({ clock }) => {
     const group = groupRef.current;

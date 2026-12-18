@@ -273,9 +273,9 @@ export function AssignmentReveal({
                 setAssignment((prev) =>
                   prev
                     ? {
-                      ...prev,
-                      contributionStatus: hasSubmitted ? "SUBMITTED" : "DRAFT",
-                    }
+                        ...prev,
+                        contributionStatus: hasSubmitted ? "SUBMITTED" : "DRAFT",
+                      }
                     : prev
                 );
               }}
@@ -312,9 +312,9 @@ export function AssignmentReveal({
                 setAssignment((prev) =>
                   prev
                     ? {
-                      ...prev,
-                      contributionStatus: "SUBMITTED",
-                    }
+                        ...prev,
+                        contributionStatus: "SUBMITTED",
+                      }
                     : prev
                 );
                 onOrnamentPlaced?.();
