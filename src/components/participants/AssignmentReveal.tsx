@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MessageEditor } from "@/components/contributions/MessageEditor";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingState } from "@/components/shared/LoadingState";
 import {
@@ -38,6 +39,7 @@ export function AssignmentReveal({ participantName, onSessionInvalid }: Assignme
   const [assignment, setAssignment] = useState<PrivateAssignmentResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRevealed, setIsRevealed] = useState(false);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadAssignment = useCallback(async () => {
@@ -76,6 +78,7 @@ export function AssignmentReveal({ participantName, onSessionInvalid }: Assignme
 
   useEffect(() => {
     setIsRevealed(false);
+    setIsEditorOpen(false);
     void loadAssignment();
   }, [loadAssignment]);
 
@@ -159,24 +162,56 @@ export function AssignmentReveal({ participantName, onSessionInvalid }: Assignme
           </div>
 
           <p className="font-christmas-letter mt-4 text-xs leading-relaxed text-letter-ink/80">
-            Keep this name a warm holiday secret! Next up in Phase 5, you&apos;ll craft a heartfelt
-            Christmas letter and choose a luxury ornament to hang for{" "}
+            Keep this name a warm holiday secret! Craft a heartfelt Christmas letter and choose a
+            luxury ornament to hang for{" "}
             <strong className="font-semibold text-letter-ink">
               {assignment.christmasChildName}
             </strong>{" "}
             on our shared tree.
           </p>
 
-          <div className="mt-5 border-t border-letter-ink/15 pt-4">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3 border-t border-letter-ink/15 pt-4">
             <button
               type="button"
-              onClick={() => setIsRevealed(false)}
-              className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg border border-christmas-crimson/35 bg-white/60 px-4 py-1.5 text-xs font-semibold text-christmas-crimson transition hover:bg-white/90"
+              onClick={() => setIsEditorOpen((prev) => !prev)}
+              className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-warm-gold/75 bg-christmas-crimson px-5 py-2 text-xs font-semibold text-champagne-ivory shadow transition hover:bg-crimson-glow"
+            >
+              {isEditorOpen
+                ? "Close Letter Desk"
+                : assignment.contributionStatus === "NOT_STARTED"
+                  ? "Write Christmas Letter ✦"
+                  : "View / Edit My Letter ✦"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsRevealed(false);
+                setIsEditorOpen(false);
+              }}
+              className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-christmas-crimson/35 bg-white/60 px-4 py-1.5 text-xs font-semibold text-christmas-crimson transition hover:bg-white/90"
             >
               Hide Name
             </button>
           </div>
         </div>
+      )}
+
+      {isRevealed && isEditorOpen && (
+        <MessageEditor
+          participantName={assignment.participantName}
+          recipientName={assignment.christmasChildName}
+          onContributionSaved={(_summary, hasSubmitted) => {
+            setAssignment((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    contributionStatus: hasSubmitted ? "SUBMITTED" : "DRAFT",
+                  }
+                : prev
+            );
+          }}
+        />
       )}
     </div>
   );
