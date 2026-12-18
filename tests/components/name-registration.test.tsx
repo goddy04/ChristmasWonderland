@@ -142,5 +142,63 @@ describe("NameRegistration UI Component (Phase 4 F4.1)", () => {
       expect(alert).toHaveTextContent(/ignoring letter case and extra spaces/i);
       expect(screen.getByLabelText(/Your Name/i)).toHaveFocus();
     });
+
+    // Clicking the duplicate shortcut switches to Resume mode with the same input preserved
+    fireEvent.click(screen.getByRole("button", { name: /Resume your spot/i }));
+    expect(
+      screen.getByRole("heading", { name: /Resume Your Christmas Wonderland Spot/i })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Your Registered Name/i)).toHaveValue("Godwin");
+  });
+
+  it("allows returning participants to resume via POST /api/participants/identify even after all spots are filled", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          data: {
+            gameId: OPEN_STATUS.gameId,
+            participant: {
+              id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              displayName: "Godwin",
+            },
+            gameStatus: "REGISTRATION_OPEN",
+            effectiveStatus: "REGISTRATION_OPEN",
+            participantCount: 5,
+            participantLimit: 5,
+            hasAssignment: false,
+            contributionStatus: "NOT_STARTED",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(
+      <NameRegistration
+        initialStatus={{
+          ...OPEN_STATUS,
+          participantCount: 5,
+          participantLimit: 5,
+        }}
+      />
+    );
+
+    expect(screen.getByText(/new registrations are closed/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Your Registered Name/i), {
+      target: { value: "  godwin  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Resume My Spot/i }));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/participants/identify",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ name: "godwin" }),
+        })
+      );
+      expect(screen.getByRole("heading", { name: /Welcome back, Godwin!/i })).toBeInTheDocument();
+    });
   });
 });

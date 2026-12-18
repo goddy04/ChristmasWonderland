@@ -2,7 +2,7 @@ import { GameStatus, Prisma, type PrismaClient } from "@prisma/client";
 import { systemClock, type Clock } from "@/lib/clock/clock";
 import { getPrismaClient } from "@/lib/db/prisma";
 import { lockActiveGameRow, withSerializableRetry } from "@/lib/db/transactions";
-import { ConflictError } from "@/lib/errors/app-error";
+import { ConflictError, NotFoundError } from "@/lib/errors/app-error";
 import { validateParticipantName } from "@/lib/participants/name";
 import { getOrCreateActiveGame } from "@/services/game/game-service";
 import { computeEffectiveGameStatus, hasAssignmentsGenerated } from "@/services/game/state-machine";
@@ -23,6 +23,22 @@ export interface RegisterParticipantResult {
   readonly gameStatus: GameStatus;
   readonly effectiveStatus: GameStatus;
   readonly assignmentsGenerated: boolean;
+}
+
+export type ContributionProgressStatus = "NOT_STARTED" | "DRAFT" | "SUBMITTED";
+
+export interface IdentifyParticipantResult {
+  readonly gameId: string;
+  readonly participant: {
+    readonly id: string;
+    readonly displayName: string;
+  };
+  readonly gameStatus: GameStatus;
+  readonly effectiveStatus: GameStatus;
+  readonly participantCount: number;
+  readonly participantLimit: number | null;
+  readonly hasAssignment: boolean;
+  readonly contributionStatus: ContributionProgressStatus;
 }
 
 export interface RegisterParticipantOptions {
@@ -145,4 +161,83 @@ export async function registerParticipant(
       assignmentsGenerated: hasAssignmentsGenerated(locked.status),
     };
   });
+}
+
+/**
+ * Identifies an already-registered participant by canonical normalized name
+ * so they can resume across browser refreshes, new devices, or post-registration
+ * stages without creating a duplicate row.
+ *
+ * Privacy guarantee: never enumerates registered names; returns a uniform 404
+ * PARTICIPANT_NOT_FOUND when no match exists in the active game.
+ */
+export async function identifyParticipant(
+  input: RegisterParticipantInput,
+  options: RegisterParticipantOptions = {}
+): Promise<IdentifyParticipantResult> {
+  const prisma = options.prisma ?? getPrismaClient();
+  const clock = options.clock ?? systemClock;
+
+  const { normalizedName } = validateParticipantName(input.name);
+  const game = await getOrCreateActiveGame(prisma);
+
+  const [participant, participantCount] = await Promise.all([
+    prisma.participant.findUnique({
+      where: {
+        gameId_normalizedName: {
+          gameId: game.id,
+          normalizedName,
+        },
+      },
+      select: {
+        id: true,
+        displayName: true,
+        assignmentAsSanta: {
+          select: {
+            id: true,
+            contribution: {
+              select: {
+                submittedAt: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+    prisma.participant.count({
+      where: { gameId: game.id },
+    }),
+  ]);
+
+  if (!participant) {
+    throw new NotFoundError(
+      "We couldn't find that name in the current Christmas Wonderland event. Please check your spelling or register as a new participant.",
+      "PARTICIPANT_NOT_FOUND",
+      { field: "name" }
+    );
+  }
+
+  const effectiveStatus = computeEffectiveGameStatus(game.status, game.revealAt, clock);
+  const hasAssignment =
+    hasAssignmentsGenerated(game.status) && Boolean(participant.assignmentAsSanta);
+
+  let contributionStatus: ContributionProgressStatus = "NOT_STARTED";
+  if (participant.assignmentAsSanta?.contribution) {
+    contributionStatus =
+      participant.assignmentAsSanta.contribution.submittedAt !== null ? "SUBMITTED" : "DRAFT";
+  }
+
+  return {
+    gameId: game.id,
+    participant: {
+      id: participant.id,
+      displayName: participant.displayName,
+    },
+    gameStatus: game.status,
+    effectiveStatus,
+    participantCount,
+    participantLimit: game.participantLimit,
+    hasAssignment,
+    contributionStatus,
+  };
 }

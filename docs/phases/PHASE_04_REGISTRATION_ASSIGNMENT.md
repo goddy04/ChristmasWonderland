@@ -2,8 +2,8 @@
 
 **Phase:** Phase 4 – Participant Registration and Secret Santa Engine  
 **Phase Status:** In Progress  
-**Active Feature:** `F4.3` (`feature/participant-limit-identify`) — In Progress (`F4.1` & `F4.2` Completed – Approved on 2026-12-18)  
-**Completion Status:** In Progress (`F4.1` & `F4.2` approved & merged; `F4.3` in progress; `F4.4`–`F4.8` pending)
+**Active Feature:** `F4.3` (`feature/participant-limit-identify`) — Implemented – Awaiting Owner Testing (`F4.1`–`F4.2` Completed – Approved on 2026-12-18)  
+**Completion Status:** In Progress (`F4.1`–`F4.2` approved & merged; `F4.3` implemented & verified; `F4.4`–`F4.8` pending)
 
 ---
 
@@ -23,7 +23,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
   - Hardened canonical name normalization in `src/lib/participants/name.ts` (Unicode NFKC, invisible zero-width character & BOM stripping, mobile smart apostrophe/dash harmonization, full Unicode whitespace collapsing, case-insensitive comparison via `areParticipantNamesEquivalent()`).
   - Enhanced duplicate-name conflict UX in `NameRegistration.tsx` (`data-testid="duplicate-name-alert"`, explaining case- and whitespace-insensitive matching without leaking registered names, plus post-submit automatic input refocus).
   - Verified service-level `409 DUPLICATE_PARTICIPANT_NAME`, direct PostgreSQL `uq_participants_game_normalized_name` (`P2002`), post-`RESET` reuse, and concurrent duplicate registration races against live PostgreSQL 17.12. *(Completed – Approved)*
-- **F4.3 (`feature/participant-limit-identify`):** Configurable participant limit verification across arbitrary counts & returning participant `POST /api/participants/identify`. *(Pending)*
+- **F4.3 (`feature/participant-limit-identify`):**
+  - Verified configurable participant limits dynamically across `N=3`, `N=5`, and `N=12` (zero hardcoded group size; `(N+1)`-th rejected `409 REGISTRATION_CLOSED`).
+  - Implemented `identifyParticipant()` & `POST /api/participants/identify` (`200 OK`, `Cache-Control: no-store`) resolving returning participants via canonical normalized name without creating duplicates, returning accurate `hasAssignment` & `contributionStatus` (`NOT_STARTED` / `DRAFT` / `SUBMITTED`), and returning uniform `404 PARTICIPANT_NOT_FOUND` with zero registered name leakage.
+  - Upgraded `NameRegistration.tsx` with **New Participant** / **Already Registered** mode toggle, one-click duplicate-alert resume shortcut, and post-full returning-participant resume form. *(Implemented – Awaiting Owner Testing)*
 - **F4.4 (`feature/automatic-registration-closure`):** Automatic registration closure when configured limit is reached. *(Pending)*
 - **F4.5 (`feature/secret-santa-derangement`):** CSPRNG Fisher-Yates Secret Santa derangement engine. *(Pending)*
 - **F4.6 (`feature/assignment-invariant-validation`):** Non-self & 1-to-1 bijection validation & property/stress suite. *(Pending)*
@@ -45,13 +48,19 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - **Actionable Privacy-Safe Conflict UX (`src/components/participants/NameRegistration.tsx`):** Detects `error.code === "DUPLICATE_PARTICIPANT_NAME"`, renders dedicated guidance (`duplicate-name-alert`) explaining case/whitespace collisions and suggesting a last initial or nickname without exposing existing names, and refocuses the name input once re-enabled (`useEffect` on `!isSubmitting`).
 - **Defense in Depth:** Verified at three layers — pure normalizer, Serializable `FOR UPDATE` registration service (including simultaneous `Promise.all` collision race), and PostgreSQL `UNIQUE (game_id, normalized_name)`.
 
+### F4.3 (Configurable Limits & Returning Participant Identify)
+- **Returning Participant Lookup (`identifyParticipant` & `POST /api/participants/identify`):** Queries active non-`RESET` game using canonical `normalizedName` (`gameId_normalizedName`), selecting only `{ id, displayName, assignmentAsSanta: { id, contribution: { submittedAt } } }` — strictly excluding recipient names, messages, and aliases. Returns uniform `404 PARTICIPANT_NOT_FOUND` when unmatched without disclosing registered names.
+- **Dynamic Limit Proof (`tests/integration/participant-limit-identify.test.ts`):** Executes full sequential limit validation across `N = 3`, `N = 5`, and `N = 12` against live PostgreSQL 17.12, proving zero hardcoded participant counts.
+- **Seamless Resume UI (`src/components/participants/NameRegistration.tsx`):** Adds accessible `tablist` toggle (**New Participant** vs **Already Registered**), a one-click *"Already registered as this name? Resume your spot →"* shortcut inside `duplicate-name-alert`, and keeps the returning-participant resume form available even after all spots are filled (`participantCount >= participantLimit`).
+
 ---
 
 ## 4. Dependencies
 
 - **Phase 3 (`F3.1`–`F3.3`) Approved:** Satisfied (Phase 3 Completion Approved on 2026-12-18; merged on `main` at `60af66e`).
 - **Feature `F4.1` Approved:** Satisfied (approved and merged into `main` at `2fec09c` on 2026-12-18).
-- Relies on `participants` table (`UNIQUE (game_id, normalized_name)`) from `F2.1`, `lockActiveGameRow` / `withSerializableRetry` / `getPublicGameStatus` from `F2.3`, dynamic game configuration from `F3.2`, and `POST /api/participants/register` from `F4.1`.
+- **Feature `F4.2` Approved:** Satisfied (approved and merged into `main` at `34d2ab8` on 2026-12-18).
+- Relies on `participants`, `assignments`, and `contributions` tables from `F2.1`, canonical normalization from `F4.2`, and `POST /api/participants/register` from `F4.1`.
 
 ---
 
@@ -65,6 +74,11 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - Hardened `src/lib/participants/name.ts` (NFKC, zero-width stripping, smart apostrophes/dashes, `areParticipantNamesEquivalent()`).
 - Upgraded `src/components/participants/NameRegistration.tsx` with `errorCode` tracking, dedicated `duplicate-name-alert` guidance, and post-conflict input refocus.
 - Added `tests/unit/duplicate-name-validation.test.ts` and `tests/integration/duplicate-name-validation.test.ts` (covering 9 collision variants, direct PostgreSQL `P2002`, post-`RESET` reuse, and simultaneous duplicate race), and expanded `tests/components/name-registration.test.tsx`.
+
+### F4.3
+- Added `identifyParticipant()` to `src/services/participants/registration-service.ts` and created `src/app/api/participants/identify/route.ts`.
+- Upgraded `src/components/participants/NameRegistration.tsx` with returning-participant Resume mode, duplicate-alert shortcut, and post-full resume form.
+- Created `tests/integration/participant-limit-identify.test.ts` (covering `N=3`, `N=5`, `N=12` dynamic limits + `identify` status & privacy checks) and expanded `tests/components/name-registration.test.tsx`.
 
 ---
 
@@ -85,6 +99,10 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `tests/unit/duplicate-name-validation.test.ts`
 - `tests/integration/duplicate-name-validation.test.ts`
 
+### F4.3
+- `src/app/api/participants/identify/route.ts`
+- `tests/integration/participant-limit-identify.test.ts`
+
 ---
 
 ## 7. Modified Files (F4.1)
@@ -104,6 +122,14 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 - `docs/test-cases/PHASE_04_TEST_CASES.md`
 - `DEVELOPMENT_PROGRESS.md`
 
+### F4.3
+- `src/services/participants/registration-service.ts`
+- `src/components/participants/NameRegistration.tsx`
+- `tests/components/name-registration.test.tsx`
+- `docs/phases/PHASE_04_REGISTRATION_ASSIGNMENT.md`
+- `docs/test-cases/PHASE_04_TEST_CASES.md`
+- `DEVELOPMENT_PROGRESS.md`
+
 ---
 
 ## 8. Database Changes
@@ -115,12 +141,13 @@ Derived from `MASTER_BUILD_PROMPT.md` Sections 3.2, 5, 6, 12.2, and Phase 4, `AP
 ## 9. API Changes
 
 - `POST /api/participants/register` — Registers a unique participant by name (`201 Created`, `Cache-Control: no-store`), returning `{ participant: { id, displayName }, gameId, registrationStatus: "REGISTERED", participantCount, participantLimit, gameStatus, effectiveStatus, assignmentsGenerated }`.
+- `POST /api/participants/identify` *(F4.3)* — Identifies an already-registered participant by canonical normalized name (`200 OK`, `Cache-Control: no-store`) returning `{ gameId, participant: { id, displayName }, gameStatus, effectiveStatus, participantCount, participantLimit, hasAssignment, contributionStatus }`, or uniform `404 PARTICIPANT_NOT_FOUND` without exposing registered names.
 
 ---
 
 ## 10. Test Cases
 
-Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`).
+Recorded in [PHASE_04_TEST_CASES.md](../test-cases/PHASE_04_TEST_CASES.md) (`TC-04-01-001`–`TC-04-01-007` for `F4.1`; `TC-04-02-001`–`TC-04-02-005` for `F4.2`; `TC-04-03-001`–`TC-04-03-005` for `F4.3`).
 
 ---
 
@@ -136,17 +163,19 @@ npm run build
 
 ---
 
-## 12. Test Results (F4.1 – F4.2)
+## 12. Test Results (F4.1 – F4.3)
 
-### F4.1 (Approved 2026-12-18)
-- 7/7 checks passed (103/103 Vitest tests; merged on `main` at `2fec09c`).
+### F4.1 & F4.2 (Approved 2026-12-18)
+- `F4.1`: 7/7 checks passed (103/103 Vitest tests; merged at `2fec09c`).
+- `F4.2`: 5/5 checks passed (108/108 Vitest tests; merged at `34d2ab8`).
 
-### F4.2 (Executed 2026-12-18)
+### F4.3 (Executed 2026-12-18)
 - `npm run format:check`: **Pass** (all matched files cleanly formatted)
 - `npm run typecheck`: **Pass** (0 TypeScript errors)
 - `npm run lint`: **Pass** (0 ESLint errors or warnings)
-- `npm run test`: **Pass** (**30/30 test files, 108/108 tests passed** — 5 new `F4.2` unit/PostgreSQL/race tests + 103 regression tests)
-- `npm run build`: **Pass** (`prisma generate && next build` compiled all 12 routes cleanly in 2.7s)
+- `npm run test`: **Pass** (**31/31 test files, 111/111 tests passed** — 3 new `F4.3` multi-limit `N=3/5/12`, identify privacy & resume UI tests + 108 regression tests)
+- `npm run build`: **Pass** (`prisma generate && next build` compiled all 13 routes incl. `/api/participants/identify` cleanly in 3.9s)
+- Live Built Server Probe (port `3022` against `christmas_wonderland_dev`): **Pass** (6/6 assertions True: unknown `POST /api/participants/identify` HTTP 404 `PARTICIPANT_NOT_FOUND`; invalid `"A"` HTTP 400 `VALIDATION_ERROR`; `GET` HTTP 405; `/` HTTP 200; regression `/api/health` & `/api/game/status` HTTP 200 `ok: true`)
 
 ---
 
@@ -179,8 +208,15 @@ npm run build
 - [x] All 108/108 Vitest tests, static checks, and production build pass.
 - [x] Project Owner tests `F4.2` in the live running application and grants explicit approval. (Approved on 2026-12-18)
 
+### F4.3 Acceptance Criteria
+- [x] Registration dynamically enforces arbitrary configured limits (`N=3`, `N=5`, `N=12` verified against live PostgreSQL 17.12 with zero hardcoded counts; `(N+1)`-th rejected `409 REGISTRATION_CLOSED`).
+- [x] `POST /api/participants/identify` resumes returning participants case/whitespace-insensitively without creating duplicates, reports accurate `hasAssignment` and `contributionStatus`, and returns uniform `404 PARTICIPANT_NOT_FOUND` with zero name or assignment leakage.
+- [x] `NameRegistration` UI provides seamless **New Participant** / **Already Registered** mode switching, duplicate-alert resume shortcut, and post-full resume support.
+- [x] All 111/111 Vitest tests, static checks, production build, and live built-server probes pass.
+- [ ] Project Owner tests `F4.3` in the live running application and grants explicit approval.
+
 ---
 
 ## 16. Completion Status
 
-**In Progress** (`F4.1` Approved & Merged; `F4.2` Implemented – Awaiting Owner Testing; `F4.3`–`F4.8` Pending)
+**In Progress** (`F4.1`–`F4.2` Approved & Merged; `F4.3` Implemented – Awaiting Owner Testing; `F4.4`–`F4.8` Pending)
